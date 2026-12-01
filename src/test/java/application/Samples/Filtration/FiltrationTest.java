@@ -414,6 +414,69 @@ public class FiltrationTest extends BaseTestForSamples {
 		personalFilterGroup(tree, "filtergroup_tree.gif", SAVED_GROUP + "Tree");
 	}
 
+	//CXBOX-760
+	@Test
+	@Tag("Positive")
+	@DisplayName("by personal filter group: AssocListPopup")
+	@Description("The filter of the popup is saved as a group of the user and applied again from the select above the table of the popup")
+	void personalFilterGroupAssocListPopup() {
+		var form = view(PERSONAL_FILTER_GROUP, "AssocListPopup").formByName("myexample3616listforassoc");
+		String group = SAVED_GROUP + "AssocListPopup";
+		DocShots.gif(ARTICLE, "filtergroup_assoc.gif", POPUP_WIDTH, POPUP_HEIGHT, DocShots.Frame.WITH_SIDEBAR);
+		var popup = form.field(w -> new Multivalue<>(w, "Custom Field Multivalue")).openPopup().list();
+		personalFilterGroupInPopup(popup, group, "data 4");
+		DocShots.stop();
+	}
+
+	//CXBOX-760
+	@Test
+	@Tag("Positive")
+	@DisplayName("by personal filter group: PickListPopup")
+	@Description("The filter of the popup is saved as a group of the user and applied again from the select above the table of the popup")
+	void personalFilterGroupPickListPopup() {
+		var form = view(PERSONAL_FILTER_GROUP, "PickListPopup").formByName("myexample3616formforpicklist");
+		String group = SAVED_GROUP + "PickListPopup";
+		DocShots.gif(ARTICLE, "filtergroup_picklist.gif", POPUP_WIDTH, POPUP_HEIGHT, DocShots.Frame.WITH_SIDEBAR);
+		var modal = form.pickList("Custom Field PickList").openListPopup();
+		personalFilterGroupInPopup(modal.list(), group, "data2");
+		DocShots.stop();
+		modal.close();
+	}
+
+	//CXBOX-760
+	@Test
+	@Tag("Positive")
+	@DisplayName("by personal filter group: AssocTreePopup")
+	@Description("The filter of the tree popup is saved as a group of the user and applied again from the select above the tree of the popup")
+	void personalFilterGroupAssocTreePopup() {
+		var form = view(PERSONAL_FILTER_GROUP, "AssocTreePopup").formByName("myexample3616formforassoctree");
+		String group = SAVED_GROUP + "AssocTreePopup";
+		DocShots.gif(ARTICLE, "filtergroup_assoctree.gif", TREE_POPUP_WIDTH, TREE_POPUP_HEIGHT, DocShots.Frame.WITH_SIDEBAR);
+		var popup = form.multivalueTree("Custom Field Multivalue").openPopup();
+		var tree = popup.tree();
+		tree.waitLoaded();
+		personalFilterGroupInPopup(tree, group, "data 4");
+		DocShots.stop();
+		popup.closeModal();
+	}
+
+	//CXBOX-760
+	@Test
+	@Tag("Positive")
+	@DisplayName("by personal filter group: PickTreePopup")
+	@Description("The filter of the tree popup is saved as a group of the user and applied again from the select above the tree of the popup")
+	void personalFilterGroupPickTreePopup() {
+		var form = view(PERSONAL_FILTER_GROUP, "PickTreePopup").formByName("myexample3616formforpicktree");
+		String group = SAVED_GROUP + "PickTreePopup";
+		DocShots.gif(ARTICLE, "filtergroup_picktree.gif", TREE_POPUP_WIDTH, TREE_POPUP_HEIGHT, DocShots.Frame.WITH_SIDEBAR);
+		var popup = form.pickTree("Custom Field PickList").openPopup();
+		var tree = popup.tree();
+		tree.waitLoaded();
+		personalFilterGroupInPopup(tree, group, "data2");
+		DocShots.stop();
+		popup.close();
+	}
+
 	@Test
 	@Severity(CRITICAL)
 	@Tag("Positive")
@@ -474,6 +537,75 @@ public class FiltrationTest extends BaseTestForSamples {
 	void filterGroupTree() {
 		var tree = tree(FILTER_GROUP, "Tree", "myexample3618tree");
 		filterGroup(tree, "filter_group_save_tree.gif");
+	}
+
+	//CXBOX-760
+	@Test
+	@Tag("Positive")
+	@DisplayName("by filter group: AssocListPopup")
+	@Description("The group of the business component of the popup chosen above the table of the popup leaves the records of the group")
+	void filterGroupAssocListPopup() {
+		var form = view(FILTER_GROUP, "AssocListPopup").formByName("myexample3618listforassoc");
+		DocShots.gif(ARTICLE, "filter_group_save_assoc.gif", POPUP_WIDTH, POPUP_HEIGHT, DocShots.Frame.WITH_SIDEBAR);
+		var popup = form.field(w -> new Multivalue<>(w, "Custom Field Multivalue")).openPopup().list();
+		popup.headers().filterGroup(HIGH);
+		assertThat(values(popup, "Custom Field")).hasSize(3);
+		DocShots.stop();
+		popup.headers().clearFilters();
+	}
+
+	//CXBOX-760
+	@Test
+	@Tag("Positive")
+	@DisplayName("by filter group: PickListPopup")
+	@Description("The group of the business component of the popup chosen above the table of the popup leaves the records of the group")
+	void filterGroupPickListPopup() {
+		var form = view(FILTER_GROUP, "PickListPopup").formByName("myexample3618formforpicklist");
+		DocShots.gif(ARTICLE, "filter_group_save_picklist.gif", POPUP_WIDTH, POPUP_HEIGHT, DocShots.Frame.WITH_SIDEBAR);
+		var modal = form.pickList("Custom Field PickList").openListPopup();
+		modal.list().headers().filterGroup(HIGH);
+		assertThat(values(modal.list(), "Custom Field")).hasSize(3);
+		DocShots.stop();
+		modal.list().headers().clearFilters();
+		modal.close();
+	}
+
+	//CXBOX-760
+	@Test
+	@Tag("Positive")
+	@DisplayName("by filter group: AssocTreePopup")
+	@Description("The group of the business component of the popup chosen above the tree of the popup leaves the records of the group")
+	void filterGroupAssocTreePopup() {
+		var form = view(FILTER_GROUP, "AssocTreePopup").formByName("myexample3618formforassoctree");
+		DocShots.gif(ARTICLE, "filter_group_save_assoctree.gif", TREE_POPUP_WIDTH, TREE_POPUP_HEIGHT, DocShots.Frame.WITH_SIDEBAR);
+		var popup = form.multivalueTree("Custom Field Multivalue").openPopup();
+		var tree = popup.tree();
+		tree.waitLoaded();
+		tree.headers().filterGroup(HIGH);
+		tree.waitLoaded();
+		assertThat(departments(tree, "Custom Field")).isNotEmpty();
+		DocShots.stop();
+		tree.headers().clearFilters();
+		popup.closeModal();
+	}
+
+	//CXBOX-760
+	@Test
+	@Tag("Positive")
+	@DisplayName("by filter group: PickTreePopup")
+	@Description("The group of the business component of the popup chosen above the tree of the popup leaves the records of the group")
+	void filterGroupPickTreePopup() {
+		var form = view(FILTER_GROUP, "PickTreePopup").formByName("myexample3618formforpicktree");
+		DocShots.gif(ARTICLE, "filter_group_save_picktree.gif", TREE_POPUP_WIDTH, TREE_POPUP_HEIGHT, DocShots.Frame.WITH_SIDEBAR);
+		var popup = form.pickTree("Custom Field PickList").openPopup();
+		var tree = popup.tree();
+		tree.waitLoaded();
+		tree.headers().filterGroup(HIGH);
+		tree.waitLoaded();
+		assertThat(departments(tree, "Custom Field")).isNotEmpty();
+		DocShots.stop();
+		tree.headers().clearFilters();
+		popup.close();
 	}
 
 	@Test
@@ -757,6 +889,25 @@ public class FiltrationTest extends BaseTestForSamples {
 		widget.headers().filterGroup(group);
 		DocShots.stop();
 		widget.settings().select("Save filters");
+		var saved = new FilterGroupSettingsPopup();
+		saved.clearAllFilterSettings();
+		saved.close();
+	}
+
+	/**
+	 * The personal filter group of a popup: the gif is started by the caller, because the popup has to be opened inside it.
+	 * CXBOX-760
+	 */
+	private static void personalFilterGroupInPopup(ListWidget<?, ?, ?> popup, String group, String value) {
+		popup.headers().filter(fb -> fb.input("Custom Field", value));
+		popup.settings().select("Save filters");
+		var save = new FilterGroupSettingsPopup();
+		save.setName(group);
+		save.clickButtonCreate();
+		popup.headers().clearFilters();
+		popup.headers().filterGroup(group);
+		popup.headers().clearFilters();
+		popup.settings().select("Save filters");
 		var saved = new FilterGroupSettingsPopup();
 		saved.clearAllFilterSettings();
 		saved.close();

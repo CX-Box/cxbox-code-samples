@@ -1,0 +1,46 @@
+{
+  "name": "myexample3616formforassoctree",
+  "title": "AssocTreePopup widget",
+  "type": "Form",
+  "bc": "myexample3616",
+  "fields": [
+    {
+      "label": "Custom Field",
+      "key": "customField",
+      "type": "input"
+    },
+    {
+      "label": "Custom Field Multivalue",
+      "key": "customFieldMultivalue",
+      "type": "multivalueTree",
+      "displayedKey": "customFieldMultivalueDisplayedKey",
+      "popupBcName": "myEntity3623Pick",
+      "assocValueKey": "customField"
+    }
+  ],
+  "options": {
+    "layout": {
+      "rows": [
+        {
+          "cols": [
+            {
+              "fieldKey": "customFieldMultivalue",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "cols": [
+            {
+              "fieldKey": "customField",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    },
+    "actionGroups": {
+      "include": []
+    }
+  }
+}
