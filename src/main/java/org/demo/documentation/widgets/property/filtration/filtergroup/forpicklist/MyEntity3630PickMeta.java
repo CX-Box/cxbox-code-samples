@@ -16,10 +16,13 @@ public class MyEntity3630PickMeta extends FieldMetaBuilder<MyEntity3630PickDTO> 
 		fields.setEnabled(MyEntity3630PickDTO_.customField);
 	}
 
+	// --8<-- [start:buildIndependentMeta]
 	@Override
 	public void buildIndependentMeta(FieldsMeta<MyEntity3630PickDTO> fields, InnerBcDescription bcDescription,
 									 Long parentId) {
 		fields.enableFilter(MyEntity3630PickDTO_.customField);
+		fields.enableFilter(MyEntity3630PickDTO_.parentId);
 	}
+	// --8<-- [end:buildIndependentMeta]
 
 }

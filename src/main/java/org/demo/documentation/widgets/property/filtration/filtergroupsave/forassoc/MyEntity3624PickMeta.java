@@ -25,6 +25,7 @@ public class MyEntity3624PickMeta extends FieldMetaBuilder<MyEntity3624PickDTO> 
 		fields.setEnumFilterValues(fields, MyEntity3624PickDTO_.customFieldDictionary, CustomFieldDictionaryEnum.values());
 		fields.enableFilter(MyEntity3624PickDTO_.customFieldDictionary);
 		fields.enableFilter(MyEntity3624PickDTO_.customField);
+		fields.enableFilter(MyEntity3624PickDTO_.parentId);
 	}
 
 }

@@ -55,6 +55,14 @@ public class MyEntity3616TestDataLoadService {
 		// the tree tab: the first record is the root, the others are its children
 		List<MyEntity3616> all = repository.findAll();
 		all.stream().skip(1).forEach(e -> repository.save(e.setParentId(all.get(0).getId())));
+
+		// the AssocTreePopup tab: the first record of the popup is the root, the others are its children
+		List<MyEntity3623> allAssoc = repository3623.findAll();
+		allAssoc.stream().skip(1).forEach(e -> repository3623.save(e.setParentId(allAssoc.get(0).getId())));
+
+		// the PickTreePopup tab: the first record of the popup is the root, the others are its children
+		List<MyEntity3630> allPick = repository3630.findAll();
+		allPick.stream().skip(1).forEach(e -> repository3630.save(e.setParentId(allPick.get(0).getId())));
 	}
 
 }

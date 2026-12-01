@@ -1,0 +1,48 @@
+{
+  "name": "myexample3618formforpicklist",
+  "title": "PickListPopup widget",
+  "type": "Form",
+  "bc": "myexample3618",
+  "fields": [
+    {
+      "label": "Custom Field",
+      "key": "customField",
+      "type": "input"
+    },
+    {
+      "label": "Custom Field PickList",
+      "key": "customFieldPicklist",
+      "type": "pickList",
+      "popupBcName": "myEntity3618PickPick",
+      "pickMap": {
+        "customFieldPicklistId": "id",
+        "customFieldPicklist": "customField"
+      }
+    }
+  ],
+  "options": {
+    "layout": {
+      "rows": [
+        {
+          "cols": [
+            {
+              "fieldKey": "customFieldPicklist",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "cols": [
+            {
+              "fieldKey": "customField",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    },
+    "actionGroups": {
+      "include": []
+    }
+  }
+}
