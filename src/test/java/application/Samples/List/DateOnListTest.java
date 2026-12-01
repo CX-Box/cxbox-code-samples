@@ -125,6 +125,25 @@ public class DateOnListTest extends BaseTestForSamples {
 	}
 
 	@Test
+	@Severity(MINOR)
+	@Tag("Positive")
+	@DisplayName("Range filter: the copy button fills the second field")
+	@Description("CXBOX-903. The value of the first field of the range filter is copied into the second one by the > button.")
+	void filtrationByRangeCopyButton() {
+		//CXBOX-903
+		LocalDate from = LocalDate.of(2022, 5, 13);
+		var list = PlatformApp.screen("Date filtration")
+				.secondLevelView("List")
+				.listInline("List title");
+		DocShots.gif(ARTICLE, "dateFilterByRange.gif", 1280, 760, DocShots.Frame.WITH_SIDEBAR);
+		list.headers().filter(fb -> fb.dateFromToCopy("custom Field", from));
+		assertThat(list.rows().streamCurrentPage()
+				.map(r -> r.date("custom Field").getValue())
+				.collect(Collectors.toList())).containsOnly(from);
+		DocShots.stop();
+	}
+
+	@Test
 	@Tag("Positive")
 	@DisplayName("The DrillDown test")
 	@Description("Checking the url before the transition and after the transition/click on a special element")
