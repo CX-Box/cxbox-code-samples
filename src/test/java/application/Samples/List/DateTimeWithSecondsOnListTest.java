@@ -131,6 +131,24 @@ public class DateTimeWithSecondsOnListTest extends BaseTestForSamples {
 	}
 
 	@Test
+	@Severity(MINOR)
+	@Tag("Positive")
+	@DisplayName("Range filter: the copy button fills the second field")
+	@Description("CXBOX-903. The value of the first field of the range filter is copied into the second one by the > button.")
+	void filtrationByRangeCopyButton() {
+		//CXBOX-903
+		LocalDateTime from = LocalDateTime.of(2023, 5, 15, 0, 0, 0);
+		LocalDateTime expected = LocalDateTime.of(2023, 5, 15, 9, 20, 42);
+		var list = PlatformApp.screen("DateTimeWithSeconds filtration")
+				.secondLevelView("List")
+				.listInline("List title");
+		DocShots.gif(ARTICLE, "dateTimeWithSecondsByRange.gif", 1280, 760, DocShots.Frame.WITH_SIDEBAR);
+		list.headers().filter(fb -> fb.dateWithSecondFromToCopy("custom Field", from));
+		assertThat(list.rows().row(0).dateTimeWithSec("custom Field").getValue()).isEqualTo(expected);
+		DocShots.stop();
+	}
+
+	@Test
 	@Tag("Positive")
 	@DisplayName("The DrillDown test")
 	@Description("Checking the url before the transition and after the transition/click on a special element")

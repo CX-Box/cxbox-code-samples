@@ -5,6 +5,7 @@ import core.element.widget.list.HeaderColumn;
 import core.element.widget.list.ListHeaders;
 import core.element.widget.list.ListWidget;
 import core.element.widget.list.filter.header.filtration.filter.*;
+import core.element.widget.list.filter.header.modal.Calendar;
 import core.element.widget.list.rows.PlatformRows;
 import core.element.widget.list.rows.row.PlatformRow;
 import lombok.AccessLevel;
@@ -51,6 +52,12 @@ public class FB<W extends ListWidget<W, ROWS, ROW>, ROWS extends PlatformRows<RO
 		return self();
 	}
 
+	/** Range filter: the first date is set by hand, the {@code >} button copies it into the second field. */
+	public S dateFromToCopy(String name, LocalDate from) {
+		container.add(new RangeCopyFilter<>(widget, column(name), Calendar.formattedDate(from)));
+		return self();
+	}
+
 
 	public S dateTime(String name, LocalDateTime dateTime) {
 		container.add(new DateTimeFilter<>(widget, column(name), dateTime));
@@ -62,6 +69,12 @@ public class FB<W extends ListWidget<W, ROWS, ROW>, ROWS extends PlatformRows<RO
 		dates.add(from);
 		dates.add(to);
 		container.add(new DateTimeFromToFilter<>(widget, column(name), dates));
+		return self();
+	}
+
+	/** Range filter: the first date and time is set by hand, the {@code >} button copies it into the second field. */
+	public S dateTimeFromToCopy(String name, LocalDateTime from) {
+		container.add(new RangeCopyFilter<>(widget, column(name), Calendar.formattedDateTime(from)));
 		return self();
 	}
 
@@ -153,6 +166,12 @@ public class FB<W extends ListWidget<W, ROWS, ROW>, ROWS extends PlatformRows<RO
 		dates.add(from);
 		dates.add(to);
 		container.add(new DateTimeWithSecondsFromToFilter<>(widget, column(name), dates));
+		return self();
+	}
+
+	/** Range filter: the first date and time is set by hand, the {@code >} button copies it into the second field. */
+	public S dateWithSecondFromToCopy(String name, LocalDateTime from) {
+		container.add(new RangeCopyFilter<>(widget, column(name), Calendar.formattedDateTimeWithSecond(from)));
 		return self();
 	}
 
