@@ -8,6 +8,7 @@ import java.io.File;
 import java.time.Duration;
 import java.util.List;
 import lombok.SneakyThrows;
+import core.config.Constants;
 import core.element.PlatformApp;
 import core.element.widget.form.PlatformInlineFormWidget;
 import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
@@ -60,6 +61,26 @@ public class BugFixTests extends BaseTestForSamples {
 		list.rows().row(0)
 				.input("Custom Field widget2: Empty Title")
 				.checkValue(value -> assertThat(value).isEqualTo("Row menu of the second list"));
+	}
+
+	/** The red frame of a field whose value is wrong, {@code --field-error-border-color} of the application. */
+	private static final String ERROR_BORDER_COLOR = "rgb(248, 83, 89)";
+
+	@Test
+	@DisplayName("The red frame of an empty mandatory RichText field")
+	@Description("An empty mandatory RichText field after Save shows the message that the field is required and the red frame "
+			+ "around the editor, like the other field types. Before the fix only the message was shown: the frame stayed grey.")
+	public void richTextRequiredErrorBorder() {
+		//CXBOX-1479
+		var form = PlatformApp.screen("RichText required")
+				.secondLevelView("Form")
+				.form("Form title");
+		var field = form.richText("Custom Field");
+		field.clear();
+		form.actions().action("Save").click();
+		field.checkRequired(message -> assertThat(message).isEqualTo(Constants.RequiredMessage));
+		var editor = field.element().$(".editor").shouldBe(visible);
+		assertThat(editor.getCssValue("border-color")).isEqualTo(ERROR_BORDER_COLOR);
 	}
 
 	//CXBOX-1348: the test is commented out; it passes with the fix (the browser of the tests has no CryptoPro plugin, a test double of it is used)
