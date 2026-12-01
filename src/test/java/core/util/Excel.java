@@ -32,6 +32,36 @@ public class Excel {
 		});
 	}
 
+	/**
+	 * The values of the column with the given title, in the order of the rows of the file, empty cells skipped.
+	 * CXBOX-1478
+	 */
+	@SneakyThrows
+	public static List<String> values(File file, String column) {
+		return Allure.step(message("excel.values", file.getName()), () -> {
+			int index = read(file).indexOf(column);
+			if (index < 0) {
+				throw new IllegalStateException("No column '" + column + "' in " + file.getName());
+			}
+			try (Workbook workbook = WorkbookFactory.create(file, null, true)) {
+				DataFormatter formatter = new DataFormatter();
+				boolean[] headersPassed = {false};
+				List<String> values = StreamSupport.stream(workbook.getSheetAt(0).spliterator(), false)
+						.map(row -> {
+							if (isBold(workbook, row.getCell(0))) {
+								headersPassed[0] = true;
+								return "";
+							}
+							return headersPassed[0] ? formatter.formatCellValue(row.getCell(index)) : "";
+						})
+						.filter(value -> !value.isEmpty())
+						.toList();
+				StepReport.list(values, "values");
+				return values;
+			}
+		});
+	}
+
 	@SneakyThrows
 	private static List<String> read(File file) {
 		try (Workbook workbook = WorkbookFactory.create(file, null, true)) {
