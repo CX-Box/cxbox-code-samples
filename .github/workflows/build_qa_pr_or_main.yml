@@ -112,7 +112,10 @@ jobs:
       # -U forces update of snapshot dependencies.
       - name: Build backend + UI
         run: |
-          # Maven Central answers HTTP 429 to a busy runner: only that is retried, a real build failure fails at once
+          # Maven Central answers HTTP 429 to a busy runner: only that is retried, a real build failure fails at once.
+          # This step is also where the surefire provider of the tests is downloaded (pom.xml names it as a dependency
+          # of the plugin, so it is resolved while the plugin loads, although the build skips the tests): the step
+          # Run Tests has no retry of its own, and a 429 there threw away the whole run of the autotests.
           set -o pipefail
           for attempt in 1 2 3; do
             mvn clean install -U -PUI 2>&1 | tee /tmp/mvn-build.log && exit 0
@@ -656,7 +659,10 @@ jobs:
 
       - name: Build backend + UI
         run: |
-          # Maven Central answers HTTP 429 to a busy runner: only that is retried, a real build failure fails at once
+          # Maven Central answers HTTP 429 to a busy runner: only that is retried, a real build failure fails at once.
+          # This step is also where the surefire provider of the tests is downloaded (pom.xml names it as a dependency
+          # of the plugin, so it is resolved while the plugin loads, although the build skips the tests): the step
+          # Run Tests has no retry of its own, and a 429 there threw away the whole run of the autotests.
           set -o pipefail
           for attempt in 1 2 3; do
             mvn clean install -U -PUI 2>&1 | tee /tmp/mvn-build.log && exit 0

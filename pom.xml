@@ -409,8 +409,22 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.3</version>
+                <!--
+                    The provider surefire picks for junit5 by itself ("Using auto detected provider
+                    JUnitPlatformProvider"). It is named here so that it is resolved when the plugin is loaded, that is
+                    already in the build, and not at the start of the test run: the build skips the tests, so the
+                    provider was downloaded only when surefire:test@fast started, and a Maven Central 429 there threw
+                    away the whole run of the autotests two minutes in. The version is the version of the plugin.
+                -->
+                <dependencies>
+                    <dependency>
+                        <groupId>org.apache.maven.surefire</groupId>
+                        <artifactId>surefire-junit-platform</artifactId>
+                        <version>3.2.3</version>
+                    </dependency>
+                </dependencies>
                 <configuration>
-                    <skipTests>true</skipTests> 
+                    <skipTests>true</skipTests>
                 </configuration>
             </plugin>
         </plugins>
