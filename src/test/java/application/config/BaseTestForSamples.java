@@ -167,8 +167,55 @@ public abstract class BaseTestForSamples {
 		// the browser is shared by the tests of a fork: the logs of the previous test are dropped, they would pile up otherwise
 		BrowserDevTools.clearNetworkLog();
 		BrowserDevTools.clearConsoleLog();
+		dropStateOfPreviousTest();
 		// the session of the same user is kept, another user is logged out first: the sign in happens once per browser
 		new KeycloackAuthPage().checkUserOrElseAuthWithUsernameAndPassword("demo", "demo", Env.uri());
+	}
+
+	/**
+	 * Takes the state that belongs to one test alone out of the storage of the application: the overrides of the build constants
+	 * ({@link #useUserManager}, {@link #useSignInCallbackDetection}) and a stored user whose {@code expires_at} has been moved by
+	 * {@link #accessTokenEndsIn} into the past. The browser is shared by the tests of a fork, and the test that left this behind
+	 * may have died before its cleanup, so every test starts from a known state instead of the one its predecessor happened to leave.
+	 * <p>
+	 * What was dropped is named in the report of the test that found it: that is where such a leak becomes visible.
+	 */
+	private static void dropStateOfPreviousTest() {
+		openStoragePage();
+		List<String> dropped = executeJavaScript("""
+				const dropped = [];
+				['cxbox.userManager', 'cxbox.signInCallbackDetection'].forEach(key => {
+					const value = localStorage.getItem(key);
+					if (value !== null) {
+						dropped.push(key + " = '" + value + "'");
+						localStorage.removeItem(key);
+					}
+				});
+				Object.keys(localStorage).filter(key => key.startsWith('oidc.user:')).forEach(key => {
+					const user = JSON.parse(localStorage.getItem(key));
+					if (user && user.expires_at && user.expires_at <= Math.floor(Date.now() / 1000)) {
+						dropped.push('the stored user, its access token had ended');
+						localStorage.removeItem(key);
+					}
+				});
+				return dropped;
+				""");
+		if (dropped != null && !dropped.isEmpty()) {
+			log.warn("State of the previous test dropped: {}", dropped);
+			Allure.step("State of the previous test dropped: " + String.join(", ", dropped));
+		}
+	}
+
+	/**
+	 * Runs one step of a cleanup and does not let it take the rest of the cleanup down: the steps after it, the logout above all,
+	 * matter more than the one that could not be done.
+	 */
+	protected static void quietly(String what, Runnable step) {
+		try {
+			step.run();
+		} catch (RuntimeException | AssertionError e) {
+			log.warn("Cleanup: '{}' did not work out, going on: {}", what, e.toString());
+		}
 	}
 
 	/**
@@ -196,6 +243,9 @@ public abstract class BaseTestForSamples {
 		Allure.step(
 				"Logout", step -> {
 					String logoutUrl = oidc().logoutUrl(Env.uri());
+					// the storage of the APPLICATION, not of the page the test happened to end on: the login page of the
+					// provider is an origin of its own, and clearing its storage leaves the storage of the application as it was
+					openStoragePage();
 					executeJavaScript("sessionStorage.clear(); localStorage.clear();");
 					Selenide.open(logoutUrl);
 					Selenide.clearBrowserCookies();
@@ -306,10 +356,17 @@ public abstract class BaseTestForSamples {
 
 	private static void overrideForThisBrowser(String constant, String key, String value) {
 		Allure.step(constant + " = '" + value + "' for this browser", () -> {
-			// a page of the application's origin that does not start the application
-			Selenide.open(Env.uri().resolve("/api/v1/auth/oidc.json").toString());
+			openStoragePage();
 			executeJavaScript("localStorage.setItem(arguments[0], arguments[1]);", key, value);
 		});
+	}
+
+	/**
+	 * Opens a page of the application's origin that does not start the application. The storage the application works with is
+	 * reachable there, and only there: every other origin, the login page of the provider above all, has a storage of its own.
+	 */
+	private static void openStoragePage() {
+		Selenide.open(Env.uri().resolve("/api/v1/auth/oidc.json").toString());
 	}
 
 	/**
