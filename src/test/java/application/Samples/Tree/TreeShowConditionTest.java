@@ -1,6 +1,7 @@
 package application.Samples.Tree;
 
 import application.config.BaseTestForSamples;
+import core.config.selenide.BrowserDevTools;
 import core.element.PlatformApp;
 import core.util.DocShots;
 import com.codeborne.selenide.Selenide;
@@ -8,6 +9,7 @@ import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Severity;
+import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -85,6 +87,34 @@ public class TreeShowConditionTest extends BaseTestForSamples {
 		assertThat(child.rows().streamCurrentPage().map(row -> row.input(CHILD_FIELD).getValue()))
 				.containsExactlyInAnyOrder("Root 1 without children", "Root 2 (without children)", "Root 3 (without children)",
 						"Root 4 (without children)", "Root 5 (with children)");
+	}
+
+	@Test
+	@Tag("Positive")
+	@DisplayName("Another parent record during a filter: the late answer of the filter is not shown")
+	@Description("The answer to the filter of the child tree for Root 3 comes after Root 5 is selected; the child tree keeps the found rows of Root 5")
+	void lateFilterAnswerOfPreviousParentRecord() {
+		var view = PlatformApp.screen("Tree widget show condition").secondLevelView("Show condition by parent entity");
+		var parent = view.treeByName("myexample3276parent").waitLoaded();
+		var child = view.treeByName("myexample3277child");
+
+		parent.rows().clickRow(ROOT_3);
+		Selenide.Wait().withMessage("the child tree shows the one root of Root 3").until(driver -> child.rows().element().size() == 1);
+		child.headers().clearFilters();
+		try {
+			var late = Duration.ofSeconds(5);
+			// the answer to the filter of Root 3 comes late; the filter of the tree does not show the spinner, so it does not wait
+			BrowserDevTools.delayNextAnswer("/myexample3277?", late);
+			child.headers().filter(fb -> fb.input(CHILD_FIELD, "with children"));
+			// the child tree is reloaded with the same filter for Root 5
+			parent.rows().clickRow(ROOT_5);
+			// the late answer has come
+			Selenide.sleep(late.plusSeconds(1).toMillis());
+			assertThat(child.rows().streamCurrentPage().map(row -> row.input(CHILD_FIELD).getValue()))
+					.containsExactly("Root 5 (with children)");
+		} finally {
+			child.headers().clearFilters();
+		}
 	}
 
 }
