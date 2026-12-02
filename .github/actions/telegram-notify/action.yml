@@ -19,6 +19,10 @@ inputs:
     description: TELEGRAM_CHAT_ID
     required: false
     default: ''
+  thread-id:
+    description: TELEGRAM_THREAD_ID, id of the topic of the group to post into (empty = General topic)
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -28,6 +32,7 @@ runs:
       env:
         TELEGRAM_BOT_TOKEN: ${{ inputs.bot-token }}
         TELEGRAM_CHAT_ID: ${{ inputs.chat-id }}
+        TELEGRAM_THREAD_ID: ${{ inputs.thread-id }}
         STATUS: ${{ inputs.status }}
         TITLE: ${{ inputs.title }}
         REPOSITORY: ${{ github.repository }}
@@ -49,9 +54,14 @@ runs:
         esac
         MESSAGE=$(printf '%s %s %s\nRepository: %s\nBranch: %s\nWorkflow: %s\nBy: %s\n%s' \
           "$ICON" "$TEXT" "$TITLE" "$REPOSITORY" "$BRANCH" "$WORKFLOW" "$ACTOR" "$RUN_URL")
+        THREAD_ARG=()
+        if [ -n "$TELEGRAM_THREAD_ID" ]; then
+          THREAD_ARG=(--data-urlencode "message_thread_id=${TELEGRAM_THREAD_ID}")
+        fi
         HTTP_CODE=$(curl --silent --show-error --output /tmp/telegram-response.json --write-out '%{http_code}' \
           --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
           --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+          "${THREAD_ARG[@]}" \
           --data-urlencode "text=${MESSAGE}" \
           --data-urlencode "disable_web_page_preview=true")
         if [ "$HTTP_CODE" != "200" ]; then

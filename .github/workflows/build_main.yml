@@ -111,7 +111,7 @@ jobs:
             sudo docker image inspect cxbox/cxbox-code-samples:${{ github.sha }} --format 'deployed image {{.Id}} created {{.Created}}'
             docker ps
 
-  # --- Telegram notifications (secrets TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ---
+  # --- Telegram notifications (secrets TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, optional TELEGRAM_THREAD_ID) ---
   # main: message when the deploy starts and when it finishes (success / failure; a cancelled run sends nothing). Other branches: message only if something failed.
   notify-start:
     if: github.ref == 'refs/heads/main'
