@@ -1,6 +1,5 @@
 package application.Samples.Feature.signInAgain;
 
-import application.config.BaseTestForSamples;
 import application.config.props.Env;
 import com.codeborne.selenide.Selenide;
 import core.config.OidcProvider;
@@ -11,7 +10,6 @@ import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import java.time.Duration;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -19,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import static core.element.widget.modal.SignInAgainPopup.Reason.SESSION_EXPIRED;
-import static com.codeborne.selenide.Selenide.switchTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -46,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("Samples")
 @Tag("Slow")
 @EnabledIfEnvironmentVariable(named = "KEYCLOAK_ADMIN_USER", matches = ".+", disabledReason = "reads the realm settings, needs the admin account")
-public class WebSocketSessionTest extends BaseTestForSamples {
+public class WebSocketSessionTest extends SignInAgainBaseTest {
 
 	private static final String SCREEN_A = "Input basic";
 
@@ -73,23 +70,6 @@ public class WebSocketSessionTest extends BaseTestForSamples {
 	public void beforeEach() {
 		super.beforeEach();
 		BrowserDevTools.grantClipboardPermission(Env.uri());
-	}
-
-	/**
-	 * The browser is shared by the tests of a fork, so nothing of this test may outlive it, even a failed one: neither the freeze
-	 * nor the extra tabs, and least of all the closed session. The logout leaves the browser in the one state the next test
-	 * expects from {@link BaseTestForSamples#beforeEach()}: signed out, storage and cookies empty.
-	 */
-	@AfterEach
-	public void cleanUpBrowser() {
-		while (switchTo().window(0).getWindowHandles().size() > 1) {
-			switchTo().window(1);
-			BrowserDevTools.unfreezeTab();
-			Selenide.closeWindow();
-		}
-		switchTo().window(0);
-		BrowserDevTools.unfreezeTab();
-		logout();
 	}
 
 	@Test

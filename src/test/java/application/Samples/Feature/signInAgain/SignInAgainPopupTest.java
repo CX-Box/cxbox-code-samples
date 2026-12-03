@@ -1,6 +1,5 @@
 package application.Samples.Feature.signInAgain;
 
-import application.config.BaseTestForSamples;
 import application.config.oidc.keycloak.KeycloakAdmin;
 import application.config.props.Env;
 import com.codeborne.selenide.CollectionCondition;
@@ -20,7 +19,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -68,7 +66,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("Samples")
 @Tag("Slow")
 @EnabledIfEnvironmentVariable(named = "KEYCLOAK_ADMIN_USER", matches = ".+", disabledReason = "creates users in the OIDC provider, needs its admin account")
-public class SignInAgainPopupTest extends BaseTestForSamples {
+public class SignInAgainPopupTest extends SignInAgainBaseTest {
 
 	private record TestUser(String login, String password) {
 
@@ -167,23 +165,6 @@ public class SignInAgainPopupTest extends BaseTestForSamples {
 		super.beforeEach();
 		BrowserDevTools.grantClipboardPermission(Env.uri());
 		BrowserDevTools.blockUrls(List.of());
-	}
-
-	/**
-	 * The browser is shared by the tests of a fork, so nothing of this test may outlive it, even a failed one: neither a url block
-	 * nor the closed session. Most of these tests end the session on purpose; the logout leaves the browser in the one state the
-	 * next test expects from {@link BaseTestForSamples#beforeEach()}: signed out, storage and cookies empty.
-	 */
-	@AfterEach
-	public void cleanUpBrowser() {
-		BrowserDevTools.blockUrls(List.of());
-		// a test that opened tabs of its own must not leave them behind: the browser belongs to every test of the fork
-		while (Selenide.switchTo().window(0).getWindowHandles().size() > 1) {
-			Selenide.switchTo().window(1);
-			Selenide.closeWindow();
-		}
-		Selenide.switchTo().window(0);
-		logout();
 	}
 
 	// 401: the session was closed outside the tab -----------------------------------------------------------------------

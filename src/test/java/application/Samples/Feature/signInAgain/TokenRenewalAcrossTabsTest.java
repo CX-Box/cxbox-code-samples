@@ -1,6 +1,5 @@
 package application.Samples.Feature.signInAgain;
 
-import application.config.BaseTestForSamples;
 import application.config.oidc.keycloak.KeycloakAdmin;
 import application.config.props.Env;
 import com.codeborne.selenide.Selenide;
@@ -17,7 +16,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -60,7 +58,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("Samples")
 @Tag("Slow")
 @EnabledIfEnvironmentVariable(named = "KEYCLOAK_ADMIN_USER", matches = ".+", disabledReason = "reads the realm settings, needs the admin account")
-public class TokenRenewalAcrossTabsTest extends BaseTestForSamples {
+public class TokenRenewalAcrossTabsTest extends SignInAgainBaseTest {
 
 	private static final String DEMO_LOGIN = "demo";
 
@@ -128,24 +126,6 @@ public class TokenRenewalAcrossTabsTest extends BaseTestForSamples {
 	public void beforeEach() {
 		super.beforeEach();
 		super.logout();
-	}
-
-	/**
-	 * The browser is shared by the tests of a fork, so nothing of this test may outlive it, even a failed one: neither the network
-	 * hold and the freeze nor the session of its own user. The logout leaves the browser in the one state the next test expects
-	 * from {@link BaseTestForSamples#beforeEach()}: signed out, storage and cookies empty - the chosen user manager goes with them.
-	 */
-	@AfterEach
-	public void cleanUpBrowser() {
-		while (switchTo().window(0).getWindowHandles().size() > 1) {
-			switchTo().window(1);
-			BrowserDevTools.unfreezeTab();
-			Selenide.closeWindow();
-		}
-		switchTo().window(0);
-		BrowserDevTools.unfreezeTab();
-		BrowserDevTools.delayNetwork(Duration.ZERO);
-		logout();
 	}
 
 	// the same scenario, USER_MANAGER = 'rotationSafe' and 'original': the expected result differs ---------------------------------
