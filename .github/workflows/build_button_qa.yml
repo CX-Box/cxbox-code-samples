@@ -375,7 +375,7 @@ jobs:
         run: sudo docker system prune -a --volumes -f
               #Change to docker container prune -f && docker network prune -f ?
 
-  # --- Telegram notifications (secrets TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ---
+  # --- Telegram notifications (secrets TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, optional TELEGRAM_THREAD_ID) ---
   # main: message when the workflow finishes (success / failure; a cancelled run sends nothing). Other branches: message only if something failed.
   notify-result:
     needs: [build-qa_main, build-qa_manual, build-qa_local]

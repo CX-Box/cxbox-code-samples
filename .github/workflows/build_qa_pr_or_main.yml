@@ -417,6 +417,7 @@ jobs:
           title: QA tests Java ${{ matrix.java }}
           bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           chat-id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
 
   # =========================
   # PUBLISH SUMMARY
@@ -834,6 +835,7 @@ jobs:
           title: QA main tests Java ${{ matrix.java }}
           bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           chat-id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
 
   publish-main-report:
 

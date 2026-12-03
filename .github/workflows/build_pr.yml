@@ -151,7 +151,7 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-  # --- Telegram notifications (secrets TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ---
+  # --- Telegram notifications (secrets TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, optional TELEGRAM_THREAD_ID) ---
   # main: message when the workflow finishes (success / failure; a cancelled run sends nothing). Other branches: message only if something failed.
   notify-result:
     needs: [validate-title, build]
