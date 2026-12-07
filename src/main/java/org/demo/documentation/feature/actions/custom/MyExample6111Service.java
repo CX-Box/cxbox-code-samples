@@ -1,0 +1,64 @@
+package org.demo.documentation.feature.actions.custom;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.cxbox.core.crudma.bc.BusinessComponent;
+import org.cxbox.core.crudma.impl.VersionAwareResponseService;
+import org.cxbox.core.dto.rowmeta.ActionResultDTO;
+import org.cxbox.core.dto.rowmeta.CreateResult;
+import org.cxbox.core.dto.rowmeta.PostAction;
+import org.cxbox.core.service.action.ActionScope;
+import org.cxbox.core.service.action.Actions;
+import org.demo.documentation.feature.actions.custom.enums.StatusEnum;
+import org.springframework.stereotype.Service;
+
+@SuppressWarnings("java:S1170")
+@RequiredArgsConstructor
+@Service
+public class MyExample6111Service extends VersionAwareResponseService<MyExample6111DTO, MyEntity6111> {
+
+	private final MyEntity6111Repository repository;
+	@Getter(onMethod_ = @Override)
+	private final Class<MyExample6111Meta> meta = MyExample6111Meta.class;
+
+	@Override
+	protected CreateResult<MyExample6111DTO> doCreateEntity(MyEntity6111 entity, BusinessComponent bc) {
+		entity.setStatus(StatusEnum.NEW);
+		repository.save(entity);
+		return new CreateResult<>(entityToDto(bc, entity));
+	}
+
+	@Override
+	protected ActionResultDTO<MyExample6111DTO> doUpdateEntity(MyEntity6111 entity, MyExample6111DTO data, BusinessComponent bc) {
+		if (data.isFieldChanged(MyExample6111DTO_.status)) {
+			entity.setStatus(data.getStatus());
+		}
+		return new ActionResultDTO<>(entityToDto(bc, entity));
+	}
+
+	// --8<-- [start:getActions]
+	@Override
+	public Actions<MyExample6111DTO> getActions() {
+		return Actions.<MyExample6111DTO>builder()
+				.create(crt -> crt.text("Add"))
+				.save(sv -> sv.text("Save"))
+				.cancelCreate(ccr -> ccr.text("Cancel").available(bc -> true))
+				.delete(dlt -> dlt.text("Delete"))
+				// --8<-- [start:approve]
+				.action(act -> act
+						.action("approve", "Approve")
+						.scope(ActionScope.RECORD)
+						.invoker((bc, dto) -> {
+							MyEntity6111 entity = repository.findById(bc.getIdAsLong()).orElseThrow();
+							entity.setStatus(StatusEnum.APPROVED);
+							repository.save(entity);
+							return new ActionResultDTO<>(entityToDto(bc, entity))
+									.setAction(PostAction.refreshBc(PlatformMyExample6111Controller.myExampleBc6111));
+						})
+				)
+				// --8<-- [end:approve]
+				.build();
+	}
+	// --8<-- [end:getActions]
+
+}
