@@ -16,6 +16,9 @@ import org.demo.documentation.feature.actions.custom.enums.StatusEnum;
 @NoArgsConstructor
 public class MyEntity6111 extends BaseEntity {
 
+	@Column
+	private String name;
+
 	@Enumerated(value = EnumType.STRING)
 	@Column
 	private StatusEnum status;

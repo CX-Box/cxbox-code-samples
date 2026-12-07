@@ -2,15 +2,21 @@ package org.demo.documentation.feature.actions.custom;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.cxbox.api.data.dto.MassDTO;
 import org.cxbox.core.crudma.bc.BusinessComponent;
 import org.cxbox.core.crudma.impl.VersionAwareResponseService;
+import org.cxbox.core.dto.MessageType;
 import org.cxbox.core.dto.rowmeta.ActionResultDTO;
 import org.cxbox.core.dto.rowmeta.CreateResult;
+import org.cxbox.core.dto.rowmeta.MassActionResultDTO;
 import org.cxbox.core.dto.rowmeta.PostAction;
 import org.cxbox.core.service.action.ActionScope;
 import org.cxbox.core.service.action.Actions;
 import org.demo.documentation.feature.actions.custom.enums.StatusEnum;
 import org.springframework.stereotype.Service;
+
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @SuppressWarnings("java:S1170")
 @RequiredArgsConstructor
@@ -57,6 +63,39 @@ public class MyExample6111Service extends VersionAwareResponseService<MyExample6
 						})
 				)
 				// --8<-- [end:approve]
+				// --8<-- [start:approveAll]
+				.action(act -> act
+						.action("approveAll", "Approve all")
+						.scope(ActionScope.BC)
+						.invoker((bc, dto) -> {
+							repository.findAll().forEach(entity -> entity.setStatus(StatusEnum.APPROVED));
+							return new ActionResultDTO<MyExample6111DTO>()
+									.setAction(PostAction.refreshBc(PlatformMyExample6111Controller.myExampleBc6111));
+						})
+				)
+				// --8<-- [end:approveAll]
+				// --8<-- [start:approveSelected]
+				.action(act -> act
+						.action("approveSelected", "Approve selected")
+						.scope(ActionScope.MASS)
+						.massInvoker((bc, data, ids) -> {
+							Set<MassDTO> massResult = ids.stream()
+									.map(id -> {
+										try {
+											MyEntity6111 entity = repository.findById(Long.parseLong(id)).orElseThrow();
+											entity.setStatus(StatusEnum.APPROVED);
+											repository.save(entity);
+											return MassDTO.success(id);
+										} catch (Exception e) {
+											return MassDTO.fail(id, "cannot approve");
+										}
+									})
+									.collect(Collectors.toSet());
+							return new MassActionResultDTO<MyExample6111DTO>(massResult)
+									.setAction(PostAction.showMessage(MessageType.INFO, "The selected requests were approved!"));
+						})
+				)
+				// --8<-- [end:approveSelected]
 				.build();
 	}
 	// --8<-- [end:getActions]

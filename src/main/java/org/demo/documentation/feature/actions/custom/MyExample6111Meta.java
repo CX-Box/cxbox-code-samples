@@ -13,6 +13,7 @@ public class MyExample6111Meta extends FieldMetaBuilder<MyExample6111DTO> {
 	@Override
 	public void buildRowDependentMeta(RowDependentFieldsMeta<MyExample6111DTO> fields, InnerBcDescription bcDescription,
 									  Long id, Long parentId) {
+		fields.setEnabled(MyExample6111DTO_.name);
 		fields.setEnumValues(MyExample6111DTO_.status, StatusEnum.values());
 		fields.setEnabled(MyExample6111DTO_.status);
 	}

@@ -13,11 +13,14 @@ import org.demo.documentation.feature.actions.custom.enums.StatusEnum;
 @NoArgsConstructor
 public class MyExample6111DTO extends DataResponseDTO {
 
+	private String name;
+
 	@SearchParameter(name = "status", provider = EnumValueProvider.class)
 	private StatusEnum status;
 
 	public MyExample6111DTO(MyEntity6111 entity) {
 		this.id = entity.getId().toString();
+		this.name = entity.getName();
 		this.status = entity.getStatus();
 	}
 
