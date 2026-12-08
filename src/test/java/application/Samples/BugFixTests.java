@@ -1,6 +1,7 @@
 package application.Samples;
 
 import application.config.BaseTestForSamples;
+import com.codeborne.selenide.CollectionCondition;
 import com.codeborne.selenide.HighlightOptions;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
@@ -9,11 +10,13 @@ import java.time.Duration;
 import java.util.List;
 import lombok.SneakyThrows;
 import core.config.Constants;
+import core.config.selenide.BrowserDevTools;
 import core.element.PlatformApp;
 import core.element.widget.form.PlatformInlineFormWidget;
 import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
 import core.element.widget.statblock.StatsBlock;
 import core.element.widget.statblock.StatsBlockWidget;
+import core.util.DocShots;
 import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
+import static com.codeborne.selenide.Condition.exist;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
@@ -81,6 +85,63 @@ public class BugFixTests extends BaseTestForSamples {
 		field.checkRequired(message -> assertThat(message).isEqualTo(Constants.RequiredMessage));
 		var editor = field.element().$(".editor").shouldBe(visible);
 		assertThat(editor.getCssValue("border-color")).isEqualTo(ERROR_BORDER_COLOR);
+	}
+
+	@Test
+	@DisplayName("PickListPopup: spinner while the next page loads")
+	@Description("The next page of the popup is requested with a slow network: the table of the popup shows the spinner until the page comes, as the List does")
+	public void pickListPopupSpinnerOnPagination() {
+		//CXBOX-1272
+		var screen = PlatformApp.screen("Widget property Pagination");
+		screen.secondLevelView("nextAndPreviousWithCount");
+		var popup = screen.thirdLevelView("PickListPopup")
+				.formByName("myexample3862forpicklistpopup")
+				.pickList("Custom Field PickList")
+				.openListPopup();
+		checkSpinnerOnNextPage(popup.element(), "CXBOX-1272-picklist.png", false);
+		popup.close();
+	}
+
+	@Test
+	@DisplayName("AssocListPopup: spinner and locked pagination while the next page loads")
+	@Description("The next page of the popup is requested with a slow network: the table of the popup shows the spinner and the pagination does not take clicks until the page comes, as in the List")
+	public void assocListPopupSpinnerOnPagination() {
+		//CXBOX-1272
+		var screen = PlatformApp.screen("Widget property Pagination");
+		screen.secondLevelView("nextAndPreviousWithCount");
+		screen.thirdLevelView("AssocListPopup")
+				.formByName("myexample3862forassoclistpopup")
+				.multivalue("Custom Field Multivalue")
+				.openPopup();
+		SelenideElement popup = $("div[data-test-widget-type='AssocListPopup']").shouldBe(visible);
+		checkSpinnerOnNextPage(popup, "CXBOX-1272-assoc.png", true);
+		popup.$("button[data-test-widget-list-close='true']").click();
+	}
+
+	/**
+	 * Opens the second page with a slow network and checks the popup while the page is loading. The picture is taken before the checks:
+	 * the folder of {@code -DdocShots} tells the pictures of the code with the fix and without it apart.
+	 */
+	private static void checkSpinnerOnNextPage(SelenideElement popup, String picture, boolean paginationInFooter) {
+		popup.$$("table > tbody > tr").shouldHave(CollectionCondition.sizeGreaterThan(0));
+		SelenideElement pagination = popup.$("div[data-test-widget-list-pagination='true']").shouldBe(visible);
+		BrowserDevTools.delayNetwork(Duration.ofSeconds(5));
+		try {
+			pagination.$("li.ant-pagination-next").click();
+			popup.$("li.ant-pagination-item-active[title='2']").should(exist);
+			Selenide.sleep(500);
+			DocShots.png(popup.$(".ant-modal-content"), "new/v3.0.3", picture, 1600, 1000);
+			popup.$(".ant-spin-spinning").should(exist, Duration.ofSeconds(2));
+			if (paginationInFooter) {
+				assertThat(pagination.getCssValue("pointer-events")).isEqualTo("none");
+			}
+		} finally {
+			BrowserDevTools.delayNetwork(Duration.ZERO);
+		}
+		popup.$(".ant-spin-spinning").shouldNot(exist, Duration.ofSeconds(30));
+		if (paginationInFooter) {
+			assertThat(pagination.getCssValue("pointer-events")).isNotEqualTo("none");
+		}
 	}
 
 	//CXBOX-1348: the test is commented out; it passes with the fix (the browser of the tests has no CryptoPro plugin, a test double of it is used)
