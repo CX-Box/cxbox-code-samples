@@ -30,6 +30,7 @@ import java.util.stream.Stream;
 public class MyExample6111Service extends VersionAwareResponseService<MyExample6111DTO, MyEntity6111> {
 
 	private final MyEntity6111Repository repository;
+	private final MyEntity6111DeleteLogRepository deleteLogRepository;
 	private final CxboxFileService cxboxFileService;
 	private final MyExample6111AsyncService asyncService;
 	@Getter(onMethod_ = @Override)
@@ -58,7 +59,21 @@ public class MyExample6111Service extends VersionAwareResponseService<MyExample6
 				.create(crt -> crt.text("Add"))
 				.save(sv -> sv.text("Save"))
 				.cancelCreate(ccr -> ccr.text("Cancel").available(bc -> true))
-				.delete(dlt -> dlt.text("Delete"))
+				// --8<-- [start:deleteWithLog]
+				.action(act -> act
+						.action("delete", "Delete")
+						.scope(ActionScope.RECORD)
+						.invoker((bc, dto) -> {
+							MyEntity6111 entity = repository.findById(bc.getIdAsLong()).orElseThrow();
+							String recordName = entity.getName();
+							repository.delete(entity);
+							deleteLogRepository.save(new MyEntity6111DeleteLog()
+									.setDeletedRecordName("Record '" + recordName + "' was deleted"));
+							return new ActionResultDTO<MyExample6111DTO>()
+									.setAction(PostAction.refreshBc(PlatformMyExample6111Controller.myExampleBc6111));
+						})
+				)
+				// --8<-- [end:deleteWithLog]
 				// --8<-- [end:standardActions]
 				// --8<-- [start:approve]
 				.action(act -> act
