@@ -54,6 +54,7 @@ public class MyExample3424ForFilterService extends AnySourceVersionAwareResponse
 									));
 						})
 				)
+				// --8<-- [start:findOut]
 				.action(act -> act
 						.action("findOut", "Find CustomField")
 						.invoker((bc, dto) -> new ActionResultDTO<MyExample3424ForFilterDTO>().setAction(
@@ -66,6 +67,7 @@ public class MyExample3424ForFilterService extends AnySourceVersionAwareResponse
 												)
 								)))
 				)
+				// --8<-- [end:findOut]
 				.build();
 	}
 

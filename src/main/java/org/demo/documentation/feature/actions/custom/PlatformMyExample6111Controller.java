@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
 public enum PlatformMyExample6111Controller implements EnumBcIdentifier {
 
 	myExampleBc6111(MyExample6111Service.class),
-	myExampleBc6111Assignee(myExampleBc6111, MyExample6111AssigneeService.class);
+	myExampleBc6111Assignee(myExampleBc6111, MyExample6111AssigneeService.class),
+	myExampleBc6111DeleteLog(MyExample6111DeleteLogService.class);
 
 	public static final EnumBcIdentifier.Holder<PlatformMyExample6111Controller> Holder = new Holder<>(
 			PlatformMyExample6111Controller.class);
