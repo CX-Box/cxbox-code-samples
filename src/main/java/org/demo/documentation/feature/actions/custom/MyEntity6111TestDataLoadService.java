@@ -14,6 +14,9 @@ public class MyEntity6111TestDataLoadService {
 	MyEntity6111Repository repository;
 
 	@Autowired
+	MyEntity6111AssigneeRepository assigneeRepository;
+
+	@Autowired
 	InternalAuthorizationService authzService;
 
 	@Transactional
@@ -24,6 +27,9 @@ public class MyEntity6111TestDataLoadService {
 		repository.save(new MyEntity6111().setName("Request #1").setStatus(StatusEnum.NEW));
 		repository.save(new MyEntity6111().setName("Request #2").setStatus(StatusEnum.NEW));
 		repository.save(new MyEntity6111().setName("Request #3").setStatus(StatusEnum.NEW));
+		assigneeRepository.deleteAll();
+		assigneeRepository.save(new MyEntity6111Assignee().setName("Alice"));
+		assigneeRepository.save(new MyEntity6111Assignee().setName("Bob"));
 	}
 
 }

@@ -11,13 +11,18 @@ import org.cxbox.core.dto.rowmeta.CreateResult;
 import org.cxbox.core.dto.rowmeta.MassActionResultDTO;
 import org.cxbox.core.dto.rowmeta.PostAction;
 import org.cxbox.core.dto.rowmeta.PreAction;
+import org.cxbox.core.file.dto.FileDownloadDto;
+import org.cxbox.core.file.service.CxboxFileService;
 import org.cxbox.core.service.action.ActionScope;
 import org.cxbox.core.service.action.Actions;
 import org.demo.documentation.feature.actions.custom.enums.StatusEnum;
+import org.demo.util.CSVUtils;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @SuppressWarnings("java:S1170")
 @RequiredArgsConstructor
@@ -25,6 +30,8 @@ import java.util.stream.Collectors;
 public class MyExample6111Service extends VersionAwareResponseService<MyExample6111DTO, MyEntity6111> {
 
 	private final MyEntity6111Repository repository;
+	private final CxboxFileService cxboxFileService;
+	private final MyExample6111AsyncService asyncService;
 	@Getter(onMethod_ = @Override)
 	private final Class<MyExample6111Meta> meta = MyExample6111Meta.class;
 
@@ -47,10 +54,12 @@ public class MyExample6111Service extends VersionAwareResponseService<MyExample6
 	@Override
 	public Actions<MyExample6111DTO> getActions() {
 		return Actions.<MyExample6111DTO>builder()
+				// --8<-- [start:standardActions]
 				.create(crt -> crt.text("Add"))
 				.save(sv -> sv.text("Save"))
 				.cancelCreate(ccr -> ccr.text("Cancel").available(bc -> true))
 				.delete(dlt -> dlt.text("Delete"))
+				// --8<-- [end:standardActions]
 				// --8<-- [start:approve]
 				.action(act -> act
 						.action("approve", "Approve")
@@ -116,8 +125,55 @@ public class MyExample6111Service extends VersionAwareResponseService<MyExample6
 						})
 				)
 				// --8<-- [end:removeApproved]
+				// --8<-- [start:assign]
+				.action(act -> act
+						.action("assign", "Assign")
+						.scope(ActionScope.RECORD)
+						.invoker((bc, dto) -> new ActionResultDTO<MyExample6111DTO>()
+								.setAction(PostAction.openPickList("myexample6111assigneepicklistpopup")))
+				)
+				// --8<-- [end:assign]
+				// --8<-- [start:exportCsv]
+				.action(act -> act
+						.action("exportCsv", "Export")
+						.scope(ActionScope.BC)
+						.invoker((bc, dto) -> new ActionResultDTO<MyExample6111DTO>()
+								.setAction(PostAction.downloadFile(cxboxFileService.upload(toCsv(), null))))
+				)
+				// --8<-- [end:exportCsv]
+				// --8<-- [start:downloadLogo]
+				.action(act -> act
+						.action("downloadLogo", "Download logo")
+						.scope(ActionScope.BC)
+						.invoker((bc, dto) -> new ActionResultDTO<MyExample6111DTO>()
+								.setAction(PostAction.downloadFileByUrl(
+										"https://raw.githubusercontent.com/CX-Box/cxbox-doc/main/docs/assets/logo.svg")))
+				)
+				// --8<-- [end:downloadLogo]
+				// --8<-- [start:delayedApprove]
+				.action(act -> act
+						.action("delayedApprove", "Approve in background")
+						.scope(ActionScope.RECORD)
+						.invoker((bc, dto) -> {
+							asyncService.approveAfterDelay(bc.getIdAsLong());
+							return new ActionResultDTO<MyExample6111DTO>()
+									.setAction(PostAction.delayedRefreshBC(PlatformMyExample6111Controller.myExampleBc6111, 3));
+						})
+				)
+				// --8<-- [end:delayedApprove]
 				.build();
 	}
 	// --8<-- [end:getActions]
+
+	private FileDownloadDto toCsv() {
+		var header = List.of("ID", "NAME", "STATUS");
+		Stream<List<String>> body = repository.findAll().stream()
+				.map(entity -> List.of(
+						entity.getId().toString(),
+						entity.getName(),
+						entity.getStatus().name()
+				));
+		return CSVUtils.toCsv(header, body, "requests.csv", ";");
+	}
 
 }
