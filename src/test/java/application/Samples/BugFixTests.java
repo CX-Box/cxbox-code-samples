@@ -118,6 +118,44 @@ public class BugFixTests extends BaseTestForSamples {
 		popup.$("button[data-test-widget-list-close='true']").click();
 	}
 
+	@Test
+	@DisplayName("Notifications: spinner and locked pagination while the next page loads")
+	@Description("The action sends 6 notifications, more than a page of the window of the bell. The next page of the window is requested with a slow network: the table shows the spinner and the pagination does not take clicks until the page comes")
+	public void notificationsSpinnerOnPagination() {
+		//CXBOX-1272
+		PlatformApp.screen("Notifications of the bell")
+				.view()
+				.formByName("myexample1272form")
+				.actions()
+				.click("Send notifications");
+		// the toasts of the new notifications cover the bell: they are closed all at once, or close by themselves in 10 s
+		$$("div.ant-notification-notice").shouldHave(CollectionCondition.sizeGreaterThan(0));
+		SelenideElement closeAll = $("#custom-notifications-container button");
+		if (closeAll.is(visible)) {
+			closeAll.click();
+		}
+		$$("div.ant-notification-notice").shouldHave(CollectionCondition.size(0), Duration.ofSeconds(20));
+		$("button:has(i.anticon-bell)").shouldBe(visible).click();
+		SelenideElement window = $$("div.ant-modal-content").findBy(text("Mark as read")).shouldBe(visible);
+		window.$$("table > tbody > tr").shouldHave(CollectionCondition.sizeGreaterThan(0));
+		window.$(".ant-spin-spinning").shouldNot(exist, Duration.ofSeconds(30));
+		SelenideElement pagination = window.$("[class*='Pagination__container']").shouldBe(visible);
+		BrowserDevTools.delayNetwork(Duration.ofSeconds(5));
+		try {
+			pagination.$("i.anticon-right").click();
+			pagination.$$("[class*='Pagination__active']").findBy(text("2")).should(exist);
+			Selenide.sleep(500);
+			DocShots.png(window, "new/v3.0.3", "CXBOX-1272-notifications.png", 1600, 1000);
+			window.$(".ant-spin-spinning").should(exist, Duration.ofSeconds(2));
+			assertThat(pagination.getCssValue("pointer-events")).isEqualTo("none");
+		} finally {
+			BrowserDevTools.delayNetwork(Duration.ZERO);
+		}
+		window.$(".ant-spin-spinning").shouldNot(exist, Duration.ofSeconds(30));
+		assertThat(pagination.getCssValue("pointer-events")).isNotEqualTo("none");
+		window.$("button.ant-modal-close").click();
+	}
+
 	/**
 	 * Opens the second page with a slow network and checks the popup while the page is loading. The picture is taken before the checks:
 	 * the folder of {@code -DdocShots} tells the pictures of the code with the fix and without it apart.
