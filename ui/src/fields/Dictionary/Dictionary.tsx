@@ -41,6 +41,17 @@ const Dictionary: React.FC<DictionaryProps> = props => {
         }))
     }, [rowFieldMeta?.allValues, rowFieldMeta?.values])
 
+    /**
+     * The icon of the current value when it is absent from {@code values} (e.g. excluded from the dictionary),
+     * but is still known in {@code allValues} (CXBOX-640)
+     */
+    const missingValueIcon = useMemo(() => {
+        if (multiple || !value || values?.some(item => item.value === value)) {
+            return undefined
+        }
+        return rowFieldMeta?.allValues?.find(item => item.value === value)?.icon
+    }, [multiple, value, values, rowFieldMeta?.allValues])
+
     const selectRef = useRef<AntdSelect<string | string[]>>(null)
 
     const handleChange = useCallback(
@@ -102,7 +113,7 @@ const Dictionary: React.FC<DictionaryProps> = props => {
             )
         }
 
-        return values?.map(item => {
+        const valueOptions = values?.map(item => {
             const icon = item.icon && getIconByParams(item.icon)
             return meta.mode === EDictionaryMode.icon ? (
                 <Select.Option key={item.value}>
@@ -116,10 +127,23 @@ const Dictionary: React.FC<DictionaryProps> = props => {
                 </Select.Option>
             )
         })
-    }, [values, multiple, value, metaIcon, valueIcon, meta.mode])
+
+        // the current value is absent from values (e.g. excluded from the dictionary): add a hidden option so that
+        // the select can still display it (with its icon from allValues), without offering it for a choice (CXBOX-640)
+        if (!multiple && value && !values?.some(item => item.value === value)) {
+            const icon = missingValueIcon && getIconByParams(missingValueIcon)
+            valueOptions?.push(
+                <Select.Option key={value as string} title={value as string} style={{ display: 'none' }}>
+                    {icon} <span data-test-field-dictionary-item={true}>{value}</span>
+                </Select.Option>
+            )
+        }
+
+        return valueOptions
+    }, [values, multiple, value, metaIcon, valueIcon, meta.mode, missingValueIcon])
 
     if (readOnly) {
-        const iconParams = values?.find(item => item.value === value)?.icon
+        const iconParams = values?.find(item => item.value === value)?.icon ?? missingValueIcon
         const icon = getIconByParams(iconParams)
         const isIconMode = meta.mode === EDictionaryMode.icon
 
