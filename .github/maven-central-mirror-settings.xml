@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Fallback for CI when Maven Central answers HTTP 429 (rate limit of a shared GitHub runner IP).
+  Used by the build workflows only on a retry: mvn -s .github/maven-central-mirror-settings.xml ...
+  Google keeps a read-only mirror of Maven Central (same artifacts, no rate limit for runners).
+  mirrorOf lists the ids of Maven Central as declared by Maven itself (central) and by the build (maven_central).
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+    <mirrors>
+        <mirror>
+            <id>google-maven-central</id>
+            <name>Google Maven Central mirror</name>
+            <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+            <mirrorOf>central,maven_central</mirrorOf>
+        </mirror>
+    </mirrors>
+</settings>

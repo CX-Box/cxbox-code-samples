@@ -29,7 +29,17 @@ jobs:
         with:
           java-version: ${{ matrix.java }}
           distribution: 'temurin'
-          cache: "maven"
+      # cache: "maven" of setup-java saves the cache only after a SUCCESSFUL job. While Maven Central answers 429
+      # the build never succeeds, so the cache is never filled and every run downloads everything again.
+      # Here the cache is saved also after a failed build (whatever was downloaded stays), see the save steps below.
+      - name: Restore Maven cache
+        id: maven-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-jdk${{ matrix.java }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-jdk${{ matrix.java }}-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -38,16 +48,36 @@ jobs:
           cache-dependency-path: ui/yarn.lock
       - name: Build with Maven
         run: |
-          # Maven Central answers HTTP 429 to a busy runner: only that is retried, a real build failure fails at once
+          # Maven Central answers HTTP 429 to a busy runner: only that is retried, a real build failure fails at once.
+          # No -U: the project has no SNAPSHOT dependencies, and -U re-checks every artifact/metadata on Central
+          # (many extra requests that hit the rate limit even when everything is in the cache).
+          # Attempt 1 goes to Maven Central, the retries go to the Google mirror of Maven Central.
           set -o pipefail
           for attempt in 1 2 3; do
-            mvn clean install -U -PUI 2>&1 | tee /tmp/mvn-build.log && exit 0
+            SETTINGS=""
+            if [ "$attempt" -gt 1 ]; then SETTINGS="-s .github/maven-central-mirror-settings.xml"; fi
+            mvn $SETTINGS clean install -PUI 2>&1 | tee /tmp/mvn-build.log && exit 0
             grep -qE "Too Many Requests|status 429|Status: 429|status code: 429" /tmp/mvn-build.log || exit 1
-            echo "::warning::Maven Central rate limit (attempt $attempt of 3), retry in 60 s"; sleep 60
+            echo "::warning::Maven Central rate limit (attempt $attempt of 3), retry in 60 s via the Google mirror"; sleep 60
           done
           exit 1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Build passed: save the full cache under the exact key (only if there was no exact hit).
+      - name: Save Maven cache
+        if: success() && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-jdk${{ matrix.java }}-${{ hashFiles('**/pom.xml') }}
+      # Build failed (e.g. 429): save what is downloaded so far under a separate key, the next run restores it by
+      # the key prefix and downloads only the rest. Not under the exact key, or a partial cache would block the full one.
+      - name: Save partial Maven cache
+        if: failure() && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-jdk${{ matrix.java }}-${{ hashFiles('**/pom.xml') }}-partial-${{ github.run_id }}
       - name: Login to Docker Hub
         if: matrix.java == '17'
         uses: docker/login-action@v2
