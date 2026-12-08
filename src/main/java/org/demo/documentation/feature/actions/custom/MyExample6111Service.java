@@ -64,7 +64,12 @@ public class MyExample6111Service extends VersionAwareResponseService<MyExample6
 				.action(act -> act
 						.action("approve", "Approve")
 						.scope(ActionScope.RECORD)
-						.withPreAction(PreAction.confirm(cf -> cf.text("Approve this request?")))
+						.withPreAction(PreAction.confirm(cf -> cf
+								.title("Approve this request?")
+								.text("The status will change to Approved and the assignee will be notified.")
+								.yesText("Approve")
+								.noText("Not now")
+						))
 						.invoker((bc, dto) -> {
 							MyEntity6111 entity = repository.findById(bc.getIdAsLong()).orElseThrow();
 							entity.setStatus(StatusEnum.APPROVED);
