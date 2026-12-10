@@ -109,13 +109,12 @@ public class BugFixTests extends BaseTestForSamples {
 		//CXBOX-1272
 		var screen = PlatformApp.screen("Widget property Pagination");
 		screen.secondLevelView("nextAndPreviousWithCount");
-		screen.thirdLevelView("AssocListPopup")
+		var popup = screen.thirdLevelView("AssocListPopup")
 				.formByName("myexample3862forassoclistpopup")
 				.multivalue("Custom Field Multivalue")
 				.openPopup();
-		SelenideElement popup = $("div[data-test-widget-type='AssocListPopup']").shouldBe(visible);
-		checkSpinnerOnNextPage(popup, "CXBOX-1272-assoc.png", true);
-		popup.$("button[data-test-widget-list-close='true']").click();
+		checkSpinnerOnNextPage(popup.element(), "CXBOX-1272-assoc.png", true);
+		popup.close();
 	}
 
 	@Test
