@@ -137,7 +137,7 @@ jobs:
           cache-dependency-path: ui/yarn.lock
       - name: Build with Maven
         run: |
-          mvn clean install -U -PUI -Pcoverage
+          mvn clean install -PUI -Pcoverage
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Sonar

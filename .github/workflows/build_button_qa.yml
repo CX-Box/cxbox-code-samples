@@ -75,7 +75,7 @@ jobs:
           cache-dependency-path: ui
 
       - name: Load target
-        run: mvn clean install -U -PUI
+        run: mvn clean install -PUI
 
       - name: List Docker images
         run: docker images
@@ -278,7 +278,7 @@ jobs:
           cache-dependency-path: ui/yarn.lock
 
       - name: Load target
-        run: mvn clean install -U -PUI
+        run: mvn clean install -PUI
 
 #      - name: Stop and remove containers, networks
 #        run: sudo docker compose -f docker-compose-test.yml down --remove-orphans
