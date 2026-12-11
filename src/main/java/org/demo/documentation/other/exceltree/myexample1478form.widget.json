@@ -1,0 +1,51 @@
+{
+  "name": "myexample1478form",
+  "title": "Tree popups with Excel export",
+  "type": "Form",
+  "bc": "myexample1478",
+  "fields": [
+    {
+      "label": "Custom Field Multivalue",
+      "key": "customFieldMultivalue",
+      "type": "multivalueTree",
+      "displayedKey": "customFieldMultivalueDisplayedKey",
+      "popupBcName": "myEntity1478AssocPick",
+      "assocValueKey": "customField"
+    },
+    {
+      "label": "Custom Field PickTree",
+      "key": "customFieldPicktree",
+      "type": "pickTree",
+      "popupBcName": "myEntity1478PickPick",
+      "pickMap": {
+        "customFieldPicktreeId": "id",
+        "customFieldPicktree": "customField"
+      }
+    }
+  ],
+  "options": {
+    "layout": {
+      "rows": [
+        {
+          "cols": [
+            {
+              "fieldKey": "customFieldMultivalue",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "cols": [
+            {
+              "fieldKey": "customFieldPicktree",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    },
+    "actionGroups": {
+      "include": []
+    }
+  }
+}
