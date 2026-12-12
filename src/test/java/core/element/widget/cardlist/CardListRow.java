@@ -25,7 +25,7 @@ import static com.codeborne.selenide.WebDriverConditions.url;
  */
 public class CardListRow extends RowInlineForm<CardListRow, CardListRows, CardListWidget, PlatformFormWidget> {
 
-	private static final String FILE_VIEWER_POPUP = "div[class*='FileViewerContainer__popup']";
+	private static final String FILE_VIEWER_POPUP = "div[class*='FileViewerPopup__popup']";
 
 	public CardListRow(CardListRows parent, int pageIndex, String rowKey) {
 		super(parent, pageIndex, rowKey);
