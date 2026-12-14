@@ -12,6 +12,7 @@ import core.config.Constants;
 import core.element.PlatformApp;
 import core.element.widget.form.PlatformInlineFormWidget;
 import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
+import core.element.widget.list.realization.inline.list.PlatformListWidgetInline;
 import core.element.widget.statblock.StatsBlock;
 import core.element.widget.statblock.StatsBlockWidget;
 import io.qameta.allure.Description;
@@ -182,4 +183,25 @@ public class BugFixTests extends BaseTestForSamples {
 //	private static File resourceFile(String name) {
 //		return new File(BugFixTests.class.getClassLoader().getResource(name).toURI());
 //	}
+
+	@Test
+	@DisplayName("Multifield filterBy: enum filter shows checkboxes and filters correctly")
+	@Description("When a multifield column has filterBy pointing to a radio (enum) column, "
+			+ "the filter popup shows checkboxes with enum values instead of a text input, "
+			+ "and filters by equalsOneOf on the radio field.")
+	public void multifieldFilterByEnum() {
+		//CXBOX-996
+		var list = PlatformApp.screen("Multifield filtration by enum")
+				.secondLevelView("List")
+				.listInlineByName("myexample361list");
+
+		assertThat(list.rows().streamCurrentPage().count()).isEqualTo(4);
+
+		list.headers().filter(fb -> fb.radio("Custom multifield", "High"));
+		assertThat(list.rows().streamCurrentPage().count()).isEqualTo(2);
+
+		list.headers().filter(fb -> fb.radio("Custom multifield", "Low"));
+		assertThat(list.rows().streamCurrentPage().count()).isEqualTo(3);
+	}
+
 }
