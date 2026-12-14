@@ -7,6 +7,7 @@ import static core.util.i18n.CoreMessageSource.message;
 import io.qameta.allure.Allure;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.ElementsCollection;
+import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 import core.common.IterableElement;
 import core.element.widget.action.PageRequests;
@@ -60,6 +61,27 @@ public class ListHeaders<W extends ListWidget<W, ROWS, ROW>, ROWS extends Platfo
 			var names = element().texts();
 			StepReport.list(names, "columns");
 			return names;
+		});
+	}
+
+	/**
+	 * Drags the header of a column onto the place of another column, as the user does with the mouse: the new order of the
+	 * columns is saved for the user. The mouse moves in small steps, the table starts the drag only after a movement.
+	 */
+	public ListHeaders<W, ROWS, ROW> dragColumn(String name, String target) {
+		return Allure.step("Drag the column \"" + name + "\" to the place of the column \"" + target + "\"", () -> {
+			var from = headerColumn(name).element().shouldBe(Condition.visible, widget().getExpectations().getTimeout());
+			var to = headerColumn(target).element().shouldBe(Condition.visible, widget().getExpectations().getTimeout());
+			int steps = 20;
+			int shift = (to.getLocation().getX() - from.getLocation().getX()) / steps;
+			var actions = Selenide.actions().moveToElement(from).clickAndHold();
+			for (int i = 0; i < steps; i++) {
+				actions.moveByOffset(shift, 0).pause(Duration.ofMillis(30));
+			}
+			actions.release().perform();
+			// the table is drawn again with the new order
+			widget().element();
+			return this;
 		});
 	}
 
