@@ -4,6 +4,7 @@ import application.config.BaseTestForSamples;
 import com.codeborne.selenide.HighlightOptions;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.WebDriverConditions;
 import java.io.File;
 import java.time.Duration;
 import java.util.List;
@@ -202,6 +203,31 @@ public class BugFixTests extends BaseTestForSamples {
 
 		list.headers().filter(fb -> fb.radio("Custom multifield", "Low"));
 		assertThat(list.rows().streamCurrentPage().count()).isEqualTo(3);
+	}
+
+	@Test
+	@DisplayName("Create button after the form with validation errors was left")
+	@Description("The create button of a list view and the creation form with a required field work with the same BC. "
+			+ "The empty form is saved (the error is shown), then it is left by the menu and the create button is clicked again. "
+			+ "Before the fix nothing happened: the validation fails of the BC stayed in the store and blocked the button "
+			+ "('Required fields are missing'). Now the record is created and the form opens.")
+	public void createButtonAfterLeavingFormWithValidationFails() {
+		//CXBOX-294
+		var screenName = "Validation fails on view change";
+		var list = PlatformApp.screen(screenName).secondLevelView("List").listInline("List title");
+		list.actions().action("Add").clickWithDrilldown();
+		var form = PlatformApp.screen(screenName).view().form("Form title");
+		form.actions().action("Save").click();
+		form.input("Custom Field").checkRequired(message -> assertThat(message).isEqualTo(Constants.RequiredMessage));
+		Selenide.screenshot("CXBOX-294-1-form-with-errors");
+
+		list = PlatformApp.screen(screenName).secondLevelView("List").listInline("List title");
+		try {
+			list.actions().action("Add").clickWithDrilldown();
+		} finally {
+			Selenide.screenshot("CXBOX-294-2-after-add-click");
+		}
+		Selenide.webdriver().shouldHave(WebDriverConditions.urlContaining("myexample6510form"), Duration.ofSeconds(10));
 	}
 
 }
