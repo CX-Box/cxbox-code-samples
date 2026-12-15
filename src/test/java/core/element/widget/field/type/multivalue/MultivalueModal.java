@@ -50,6 +50,10 @@ public class MultivalueModal<W extends AbstractWidget<ExpectationPattern, W>> {
 		name();
 	}
 
+	public SelenideElement element() {
+		return modal;
+	}
+
 	/** The list of the popup with the standard List API: rows, headers, full text search. */
 	public PlatformListPopupWidgetInline list() {
 		return new PlatformListPopupWidgetInline(PlatformTypeWidgets.ASSOC_LIST_POPUP, name());
@@ -206,7 +210,7 @@ public class MultivalueModal<W extends AbstractWidget<ExpectationPattern, W>> {
 				.shouldBe(Condition.visible, widget.getExpectations().getTimeout());
 	}
 
-	protected void close() {
+	public void close() {
 		Allure.step(message("modal.close"), step -> {
 
 			getSubmitButton()
