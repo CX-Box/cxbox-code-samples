@@ -15,6 +15,7 @@ import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
 import core.element.widget.list.realization.inline.list.PlatformListWidgetInline;
 import core.element.widget.statblock.StatsBlock;
 import core.element.widget.statblock.StatsBlockWidget;
+import core.util.DocShots;
 import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import lombok.extern.slf4j.Slf4j;
@@ -202,6 +203,36 @@ public class BugFixTests extends BaseTestForSamples {
 
 		list.headers().filter(fb -> fb.radio("Custom multifield", "Low"));
 		assertThat(list.rows().streamCurrentPage().count()).isEqualTo(3);
+	}
+
+	@Test
+	@DisplayName("GroupingHierarchy: empty groups go in the order of defaultGroupingHierarchy")
+	@Description("The groups of defaultGroupingHierarchy are listed not alphabetically (Middle before High on both levels). "
+			+ "The group with a record (Low) is not in the list. The frontend keeps the order of the backend instead of sorting the groups by the text")
+	public void groupingHierarchyGroupOrder() {
+		//CXBOX-653
+		var groupingHierarchy = PlatformApp.screen("GroupingHierarchy order of groups")
+				.view()
+				.groupingHierarchyInlineByName("myexample6601gh");
+
+		groupingHierarchy.expandAll();
+		// taken before the check: the picture "before" the fix shows the groups sorted by the text
+		DocShots.png("widget/type/groupinghierarchy", "default_groups_order.png", 1600, 700);
+
+		var groups = groupingHierarchy.element()
+				.$$("tr[data-test-widget-list-row-type='GroupingRow']")
+				.texts()
+				.stream()
+				.map(text -> text.replaceAll("\\s+", " ").trim())
+				.toList();
+
+		assertThat(groups).containsExactly(
+				// the only child of a group is drawn in the row of the group
+				"Level 1 Low Level 2 Low test data",
+				"Level 1 Middle",
+				"Level 1 High Level 2 Middle",
+				"Level 2 High"
+		);
 	}
 
 }
