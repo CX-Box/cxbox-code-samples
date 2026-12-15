@@ -45,7 +45,7 @@ public class FileViewer {
 		return Allure.step(message("viewer.title"), step -> {
 
 			// the title is empty for a record without a file, so the header is waited for, not the title
-			return header().$("span[class*=\"Header__title\"]").getText();
+			return header().$("span[class*=\"FileViewerHeader__title\"]").getText();
 		});
 
 	}
@@ -53,7 +53,7 @@ public class FileViewer {
 	/** The hint under the header: the value of preview.hintKey, empty without it. */
 	public String getHint() {
 		return Allure.step(message("viewer.hint"), step -> {
-			return header().$("span[class*=\"Header__hint\"]").getText();
+			return header().$("span[class*=\"FileViewerHeader__hint\"]").getText();
 		});
 	}
 
@@ -71,7 +71,7 @@ public class FileViewer {
 	}
 
 	private SelenideElement header() {
-		return root.$("div[class*='Header__header']").shouldBe(Condition.visible, waitingForTests.getTimeout());
+		return root.$("div[class*='FileViewerHeader__header']").shouldBe(Condition.visible, waitingForTests.getTimeout());
 	}
 
 	private ElementsCollection getButtons() {
