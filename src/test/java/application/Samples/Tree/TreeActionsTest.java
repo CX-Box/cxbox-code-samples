@@ -77,7 +77,7 @@ public class TreeActionsTest extends BaseTestForSamples {
 		DocShots.png(tree.element(), ARTICLE, "create_inline_form.png", 1600, 1000);
 		String value = unique("Inline-form root");
 		form.input(FIELD).setValue(value);
-		form.actions().action("Save").click();
+		form.actions().click("Save");
 		assertRowShown(tree, value);
 	}
 
@@ -139,7 +139,7 @@ public class TreeActionsTest extends BaseTestForSamples {
 		DocShots.png(tree.element(), ARTICLE, "edit_inline_form.png", 1600, 1000);
 		String value = unique("Edited inline-form");
 		form.input(FIELD).setValue(value);
-		form.actions().action("Save").click();
+		form.actions().click("Save");
 		assertRowShown(tree, value);
 		// the column of this tree is titled by the field key
 		assertThat(tree.rows().row(1).input("customField").getValue()).as("the saved row keeps its place").isEqualTo(value);
