@@ -36,6 +36,61 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("Samples")
 public class BugFixTests extends BaseTestForSamples {
 
+	/**
+	 * The order of the columns that a user saved before a field was added to the widget: the request that saves the columns
+	 * of the user loses the field. The user opens the application with such a saved order after the field is added.
+	 */
+	private static final String SAVED_ORDER_WITHOUT_TEXT = """
+			window.__cxbox665Saved = 0;
+			const open = XMLHttpRequest.prototype.open;
+			const send = XMLHttpRequest.prototype.send;
+			XMLHttpRequest.prototype.open = function (method, url) {
+				this.__cxbox665Url = String(url);
+				return open.apply(this, arguments);
+			};
+			XMLHttpRequest.prototype.send = function (body) {
+				if (this.__cxbox665Url && this.__cxbox665Url.includes('personalAdditionalFields') && typeof body === 'string') {
+					const json = JSON.parse(body);
+					json.data.forEach(item => item.orderFields = item.orderFields.filter(key => key !== 'customFieldText'));
+					window.__cxbox665Saved++;
+					body = JSON.stringify(json);
+				}
+				return send.call(this, body);
+			};
+			""";
+
+	@Test
+	@DisplayName("A column that is not in the saved order of the columns appears in the table")
+	@Description("The saved order of the columns of the user has no field that was added to the widget after the order was saved: "
+			+ "the field has to appear in the table after the columns of the saved order")
+	public void columnMissingInSavedOrderAppears() {
+		//CXBOX-665
+		var list = PlatformApp.screen("List widget customization columns")
+				.secondLevelView("List widget added fields")
+				.listInlineByName("myexample3135listaddedfields");
+		// the user has no own settings of the columns: the columns of the widget
+		list.settings().select("Reset");
+		assertThat(list.headers().names()).containsExactly("Custom Field Input", "Custom Field Text", "Custom Field Percent", "Custom Field Radio");
+
+		// the user drags a column; the saved order does not have "Custom Field Text"
+		Selenide.executeJavaScript(SAVED_ORDER_WITHOUT_TEXT);
+		list.headers().dragColumn("Custom Field Radio", "Custom Field Input");
+		assertThat(list.headers().names()).containsExactly("Custom Field Radio", "Custom Field Input", "Custom Field Text", "Custom Field Percent");
+		Number saved = Selenide.executeJavaScript("return window.__cxbox665Saved");
+		assertThat(saved.intValue()).as("the order of the columns is saved").isPositive();
+
+		// the application is opened with that saved order: "Custom Field Text" is shown after the columns of the order
+		Selenide.refresh();
+		var names = list.headers().names();
+		// the picture of the step for the documentation, taken before the assert: it is taken when the assert fails too
+		var shot = System.getProperty("cxbox665Shot");
+		if (shot != null) {
+			Selenide.screenshot(shot);
+		}
+		assertThat(names).containsExactly("Custom Field Radio", "Custom Field Input", "Custom Field Percent", "Custom Field Text");
+		list.settings().select("Reset");
+	}
+
 	@Test
 	@DisplayName("Include Id when No Fields In Widgets On Bc ")
 	@Description("Id field should be automatically added to the API response when no fields of the Business Component (BC) are added to widgets on the screen during the initial load. Check when the BC has no visible fields but acts as a parent BC, child bc data should load")
