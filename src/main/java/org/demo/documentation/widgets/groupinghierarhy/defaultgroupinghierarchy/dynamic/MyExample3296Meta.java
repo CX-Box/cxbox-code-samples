@@ -14,6 +14,7 @@ import org.cxbox.core.dto.rowmeta.RowDependentFieldsMeta;
 import org.cxbox.core.service.rowmeta.FieldMetaBuilder;
 import org.demo.documentation.widgets.groupinghierarhy.defaultgroupinghierarchy.dynamic.enums.CustomFieldDictionaryEnum;
 import org.demo.documentation.widgets.groupinghierarhy.defaultgroupinghierarchy.dynamic.enums.CustomFieldDictionaryLevelTwoEnum;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -47,7 +48,8 @@ public class MyExample3296Meta extends FieldMetaBuilder<MyExample3296DTO> {
 
 		// default hierarchy is loaded from DB (it can be a microservice, a cache etc.)
 		// level 1 value -> rows with level 2 values
-		Map<CustomFieldDictionaryEnum, List<MyEntity3296Config>> external = configRepository.findAll().stream()
+		// the groups are shown in the order of the source, so the rows are read in a defined order (not findAll() without sorting)
+		Map<CustomFieldDictionaryEnum, List<MyEntity3296Config>> external = configRepository.findAll(Sort.by("id")).stream()
 				.filter(cfg -> cfg.getCustomFieldDictionary() != null)
 				.collect(Collectors.groupingBy(
 						MyEntity3296Config::getCustomFieldDictionary,
