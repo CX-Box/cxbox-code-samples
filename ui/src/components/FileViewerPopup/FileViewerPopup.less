@@ -1,0 +1,33 @@
+.popupHeader {
+  max-height: 44px;
+  margin-bottom: 20px;
+}
+
+.popup {
+  &:global.ant-modal {
+    top: 4.65%;
+  }
+
+  :global .ant-modal-close {
+    display: none;
+  }
+
+  :global .ant-modal-body {
+    display: flex;
+    flex-direction: column;
+    row-gap: 16px;
+  }
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  margin-top: 6px;
+
+  &:empty {
+    display: none;
+  }
+}
+
