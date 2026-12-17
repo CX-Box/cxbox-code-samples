@@ -14,7 +14,6 @@ import core.expectation.ExpectationPattern;
 import io.qameta.allure.Allure;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.openqa.selenium.By;
 
 import java.util.function.Consumer;
 
@@ -69,10 +68,15 @@ public class InputRO<W extends AbstractWidget<ExpectationPattern, W>> extends In
 	}
 
 	@Override
+	public SelenideElement drilldownLink() {
+		return element().$(valueTag()).$(config().selectors.link);
+	}
+
+	@Override
 	public void drilldown(Consumer<String> consumer) {
 		Allure.step(message("field.drilldown", getFieldIdentifier()), step -> {
 			String oldUrl = WebDriverRunner.url();
-			element().$(valueTag()).getWrappedElement().findElement(By.cssSelector(config().selectors.link)).click();
+			drilldownLink().click();
 			webdriver().shouldNotHave(url(oldUrl), widget().getExpectations().getTimeout());
 			widget().getExpectations().getContextMenu();
 			$x("//body").exists();

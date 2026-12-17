@@ -1,6 +1,11 @@
 package application.Samples;
 
 import application.config.BaseTestForSamples;
+import application.config.props.Env;
+import core.config.selenide.BrowserDevTools;
+import core.element.widget.list.realization.inline.list.PlatformListRowInline;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
 import com.codeborne.selenide.HighlightOptions;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
@@ -29,12 +34,87 @@ import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static io.qameta.allure.SeverityLevel.CRITICAL;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("Checking the functions for bug fix")
 @Epic("Samples")
 @Tag("Samples")
 public class BugFixTests extends BaseTestForSamples {
+
+	private static final String DRILLDOWN_SCREEN = "Feature Drilldown drillDownKey";
+	private static final String DRILLDOWN_ARTICLE = "features/element/drilldown";
+	private static final String KEY_TARGET = "#/screen/myexample3627/view/myexample3627key/myexample3627/";
+
+	private static PlatformListRowInline keyOnlyRow() {
+		return PlatformApp.screen(DRILLDOWN_SCREEN)
+				.secondLevelView("drillDownKey without drillDown in rowMeta")
+				.listInline("List: drillDownKey without drillDown in rowMeta")
+				.rows().row(0);
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("Without drillDown in rowMeta the click opens the selected record")
+	@Description("The list field has drillDownKey and no type in rowMeta. The click stays in the application.")
+	public void keyWithoutSetDrilldownClick() {
+		var row = keyOnlyRow();
+		row.input("Custom Field")
+				.drilldown(url -> assertThat(url).isEqualTo(Env.uri().resolve(KEY_TARGET + row.recordId()).toString()));
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("Without drillDown in rowMeta the tooltip opens the selected record in a new tab")
+	@Description("Open link in new tab uses the full address of the record link without a type.")
+	public void keyWithoutSetDrilldownInNewTab() {
+		var row = keyOnlyRow();
+		String expected = Env.uri().resolve("/" + KEY_TARGET + row.recordId()).toString();
+		row.input("Custom Field").drilldownInNewTab(url -> assertThat(url).isEqualTo(expected));
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("Without drillDown in rowMeta the tooltip copies the selected record link")
+	@Description("Copy link address writes the full URL including the selected record id.")
+	public void keyWithoutSetDrilldownCopy() {
+		BrowserDevTools.grantClipboardPermission(Env.uri());
+		var row = keyOnlyRow();
+		String expected = Env.uri().resolve("/" + KEY_TARGET + row.recordId()).toString();
+		row.input("Custom Field").copyDrilldownLink(url -> assertThat(url).isEqualTo(expected));
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("A field in a Form block opens the same record by drillDownKey")
+	@Description("The record link and the rowMeta link lead to different views. The target shows the original field value.")
+	public void formBlockByDrillDownKey() {
+		var field = PlatformApp.screen(DRILLDOWN_SCREEN)
+				.secondLevelView("Form with a block")
+				.form("Form: drillDownKey in a block")
+				.input("Link from drillDownKey, not from rowMeta");
+		String original = field.getValue();
+		assertThat(original).isNotBlank();
+		field.drilldown(url -> assertThat(url).contains(KEY_TARGET));
+		PlatformApp.currentScreen().view().info("Opened by drillDownKey")
+				.input("Custom Field").checkValue(value -> assertThat(value).isEqualTo(original));
+	}
 
 	@Test
 	@DisplayName("Include Id when No Fields In Widgets On Bc ")
