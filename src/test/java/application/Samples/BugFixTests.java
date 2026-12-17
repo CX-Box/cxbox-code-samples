@@ -144,6 +144,38 @@ public class BugFixTests extends BaseTestForSamples {
 				.containsExactly("Policy", "Technical", "Legal");
 	}
 
+	@Test
+	@DisplayName("Dictionary: icon mode shows only the icon when editing an excluded value")
+	@Description("When the row is opened for editing in icon mode, the saved value appears "
+			+ "as an icon without a text label.")
+	public void dictionaryShowsOnlyIconForExcludedValueInEditMode() {
+		//CXBOX-640
+		var list = PlatformApp.screen(SCREEN_640).view().listInlineByName("myexample640listiconmode");
+		var selectedValue = list.rows().clickRow(LEGACY_ROW)
+				.dictionary("Document")
+				.element()
+				.$(".ant-select-selection-selected-value");
+
+		selectedValue.$(LEGACY_ICON).shouldBe(visible);
+		selectedValue.shouldNotHave(text(LEGACY_VALUE));
+	}
+
+	@Test
+	@DisplayName("Dictionary: search excludes a saved value that is no longer available")
+	@Description("The form displays the saved value. When a search matches only that excluded value, "
+			+ "the dropdown shows the empty state.")
+	public void dictionarySearchShowsEmptyStateForExcludedValue() {
+		//CXBOX-640
+		var view = PlatformApp.screen(SCREEN_640).view();
+		view.listInlineByName("myexample640list").rows().clickRow(LEGACY_ROW);
+		var document = view.formByName("myexample640form").dictionary("Document");
+		document.checkValue(value -> assertThat(value).contains(LEGACY_VALUE));
+
+		document.getOptions(); // Wait for the dropdown to open before typing.
+		document.element().$("input").setValue("Ref");
+		document.dropDownOption().$(".ant-empty").shouldBe(visible);
+	}
+
 	//CXBOX-1348: the test is commented out; it passes with the fix (the browser of the tests has no CryptoPro plugin, a test double of it is used)
 //	/**
 //	 * The browser of the tests has no CryptoPro plugin: a test double of it gives one certificate, and every other call
