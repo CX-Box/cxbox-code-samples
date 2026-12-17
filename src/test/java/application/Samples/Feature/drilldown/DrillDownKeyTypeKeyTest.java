@@ -20,13 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 //CXBOX-1050
 /**
- * DrillDown article, section "drillDownKey without drillDown and drillDownTypeKey" (sample 3632).
+ * Sample 3632 covers link availability with drillDownKey and link types with drillDownTypeKey.
  * The tab "drillDownKey with drillDownTypeKey": the type "inner" of rowMeta and the type from the record field of
  * "drillDownTypeKey"; a field with "drillDownKey" and without "drillDown" is a link only where the record has a value, a field with
  * "drillDown": false is never a link.
  * The tab "Link and type from rowMeta" has the type relativeNew in rowMeta so it differs from the default inner.
  */
-@DisplayName("Drilldown. drillDownKey without drillDown and drillDownTypeKey")
+@DisplayName("Drilldown. Link availability and link types with drillDownKey and drillDownTypeKey")
 @Epic("Samples")
 @Feature(DrillDownKeyTest.ARTICLE)
 @Tag("Samples")
@@ -81,8 +81,8 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 	@Test
 	@Severity(CRITICAL)
 	@Tag("Positive")
-	@DisplayName("The type externalNew from the record opens the link of the record in a new tab")
-	@Description("rowMeta gives the field the type \"inner\"; the record field of \"drillDownTypeKey\" has \"externalNew\": the click opens the link in a new tab")
+	@DisplayName("externalNew from the record takes precedence over inner from rowMeta")
+	@Description("Clicking the field calls window.open once with the original external URL and target _blank.")
 	void typeKeyExternalNewClick() {
 		typeKeyRow(RECORD_ABSOLUTE).input(TYPE_KEY_FIELD)
 				.drilldownToExternalTab(url -> assertThat(url).isEqualTo(RECORD_ABSOLUTE));
@@ -91,8 +91,8 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 	@Test
 	@Severity(CRITICAL)
 	@Tag("Positive")
-	@DisplayName("The type from the record is above the type of rowMeta")
-	@Description("rowMeta gives the field the type \"inner\": a route opens in this tab; the record field of \"drillDownTypeKey\" has \"relativeNew\": the route opens in a new tab")
+	@DisplayName("relativeNew from the record takes precedence over inner from rowMeta")
+	@Description("Clicking the field opens the record URL in a new tab even though rowMeta specifies inner.")
 	void typeKeyOverMetaType() {
 		typeKeyRow(RECORD_ROUTE).input(TYPE_KEY_FIELD)
 				.drilldownToNewTab(url -> assertThat(url).isEqualTo(Env.uri().resolve("/" + RECORD_ROUTE).toString()));
@@ -114,8 +114,8 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 	@Test
 	@Severity(CRITICAL)
 	@Tag("Positive")
-	@DisplayName("With drillDown and no record link, both the link and its type come from rowMeta")
-	@Description("The externalNew type of the record must not override relativeNew for the form link of rowMeta.")
+	@DisplayName("With drillDown set to true and no record URL, rowMeta supplies both the URL and the type")
+	@Description("The form opens in a new tab using relativeNew from rowMeta. The record type externalNew is ignored because the record URL is empty.")
 	void emptyRecordLinkUsesMetaLinkAndType() {
 		var row = rowWithTypeAndNoLink();
 		String form = Env.uri().resolve("/" + RECORD_TARGET + row.recordId()).toString();
@@ -125,8 +125,8 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 	@Test
 	@Severity(CRITICAL)
 	@Tag("Negative")
-	@DisplayName("Without drillDown an empty record link stays plain text even with a rowMeta link")
-	@Description("Only the drillDown flag differs between the two fields with the same keys and rowMeta link.")
+	@DisplayName("When drillDown is omitted and the record URL is empty, the rowMeta link is ignored")
+	@Description("Both fields have the same rowMeta link and an empty URL in the record. Only the field with drillDown set to true is a link.")
 	void emptyRecordLinkWithoutDrillDownIgnoresMetaLink() {
 		var row = rowWithTypeAndNoLink();
 		row.input("With drillDown").checkDrillDownSupported(isLink -> assertThat(isLink).isTrue());
@@ -146,8 +146,8 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 	@Test
 	@Severity(CRITICAL)
 	@Tag("Positive")
-	@DisplayName("drillDownKey without drillDown: a record with a value is a link")
-	@Description("The widget field has \"drillDownKey\" and no \"drillDown\": the record with a value of the field opens the link")
+	@DisplayName("When drillDown is omitted, the field is a link if drillDownKey points to a nonempty URL")
+	@Description("Clicking the field opens the form for the selected record in the current tab.")
 	void keyWithoutDrillDownLink() {
 		var row = typeKeyRow(RECORD_ABSOLUTE);
 		row.input(NO_DRILL_DOWN_FIELD)
@@ -157,8 +157,8 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 	@Test
 	@Severity(CRITICAL)
 	@Tag("Negative")
-	@DisplayName("drillDownKey without drillDown: a record with an empty value is not a link")
-	@Description("The widget field has \"drillDownKey\" and no \"drillDown\": the record with an empty value of the field shows no link")
+	@DisplayName("When drillDown is omitted, an empty URL in the record leaves the field as plain text")
+	@Description("The cell contains text, but the field referenced by drillDownKey is empty. The cell has no link.")
 	void keyWithoutDrillDownEmptyValue() {
 		typeKeyRow(RECORD_ROUTE_WITHOUT_HASH).input(NO_DRILL_DOWN_FIELD)
 				.checkDrillDownSupported(isLink -> assertThat(isLink).isFalse());
@@ -167,8 +167,8 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 	@Test
 	@Severity(CRITICAL)
 	@Tag("Negative")
-	@DisplayName("drillDown false overrides a populated drillDownKey and a rowMeta link")
-	@Description("Both fields use the same record link. Only the field without an explicit drillDown setting is a link.")
+	@DisplayName("Setting drillDown to false disables both the record link and the rowMeta link")
+	@Description("Both fields reference the same record URL. Only the field with drillDown omitted is a link, even though rowMeta also supplies a URL for the disabled field.")
 	void disabledDrillDownWithRecordLink() {
 		var row = typeKeyRow(RECORD_ABSOLUTE);
 		row.input(NO_DRILL_DOWN_FIELD).checkDrillDownSupported(isLink -> assertThat(isLink).isTrue());

@@ -60,7 +60,7 @@ public class BugFixTests extends BaseTestForSamples {
 	@Tag("Feature")
 	@Tag("Positive")
 	@DisplayName("Without drillDown in rowMeta the click opens the selected record")
-	@Description("The list field has drillDownKey and no type in rowMeta. The click stays in the application.")
+	@Description("Neither the record nor rowMeta specifies a link type. Clicking the field opens the selected record in the current tab.")
 	public void keyWithoutSetDrilldownClick() {
 		var row = keyOnlyRow();
 		row.input("Custom Field")
@@ -74,7 +74,7 @@ public class BugFixTests extends BaseTestForSamples {
 	@Tag("Feature")
 	@Tag("Positive")
 	@DisplayName("Without drillDown in rowMeta the tooltip opens the selected record in a new tab")
-	@Description("Open link in new tab uses the full address of the record link without a type.")
+	@Description("When no link type is specified, \"Open link in new tab\" treats the URL from drillDownKey as an internal route and opens the selected record in a new tab.")
 	public void keyWithoutSetDrilldownInNewTab() {
 		var row = keyOnlyRow();
 		String expected = Env.uri().resolve("/" + KEY_TARGET + row.recordId()).toString();
@@ -88,7 +88,7 @@ public class BugFixTests extends BaseTestForSamples {
 	@Tag("Feature")
 	@Tag("Positive")
 	@DisplayName("Without drillDown in rowMeta the tooltip copies the selected record link")
-	@Description("Copy link address writes the full URL including the selected record id.")
+	@Description("When no link type is specified, \"Copy link address\" copies the full internal URL, including the selected record ID.")
 	public void keyWithoutSetDrilldownCopy() {
 		BrowserDevTools.grantClipboardPermission(Env.uri());
 		var row = keyOnlyRow();

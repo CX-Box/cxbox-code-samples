@@ -85,8 +85,8 @@ public class DrillDownTypesTest extends BaseTestForSamples {
 	@Test
 	@Severity(CRITICAL)
 	@Tag("Positive")
-	@DisplayName("EXTERNAL_NEW opens the link in a new tab as it is")
-	@Description("The link \"https://…\" of the type EXTERNAL_NEW: the click opens the link itself in a new tab")
+	@DisplayName("EXTERNAL_NEW passes the original URL to window.open")
+	@Description("Clicking the field calls window.open once with the external URL from rowMeta and target _blank.")
 	void externalNewClick() {
 		info().input("Custom Field External New")
 				.drilldownToExternalTab(url -> assertThat(url).isEqualTo(EXTERNAL));
@@ -96,7 +96,7 @@ public class DrillDownTypesTest extends BaseTestForSamples {
 	@Severity(CRITICAL)
 	@Tag("Positive")
 	@DisplayName("\"Copy link address\" copies the address of each type")
-	@Description("INNER — the route after \"#/\" of the application, RELATIVE and RELATIVE_NEW — the path from the root of the server, EXTERNAL and EXTERNAL_NEW — the link as it is")
+	@Description("The tooltip copies a full URL for each type. INNER uses /#/screen/…, RELATIVE and RELATIVE_NEW use /ui/#/screen/…, and both external types keep the original URL.")
 	void copyLinks() {
 		var info = info();
 		info.input("Custom Field Inner")

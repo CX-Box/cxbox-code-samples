@@ -64,7 +64,7 @@ public class DrillDownKeyTest extends BaseTestForSamples {
 	@Severity(CRITICAL)
 	@Tag("Positive")
 	@DisplayName("A chart bar without a link opens nothing, the next drill-down works")
-	@Description("The meta gives a drill-down to one bar only: a click on the other bar keeps the view without an error in the browser console, then the bar with the link opens its view")
+	@Description("Clicking the bar without a link keeps the current view and logs no TypeError. Clicking the other bar then opens the list view.")
 	void chartBarWithoutLink() {
 		var view = PlatformApp.screen(SCREEN).secondLevelView("Chart");
 		var chart = view.column2D("Chart: a bar without drill-down");
