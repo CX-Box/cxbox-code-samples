@@ -1,0 +1,35 @@
+{
+  "name": "myexample3627formblock",
+  "title": "Form: drillDownKey in a block",
+  "type": "Form",
+  "bc": "myexample3627",
+  "fields": [
+    {
+      "blockId": 1,
+      "name": "Links",
+      "fields": [
+        {
+          "label": "Link from drillDownKey, not from rowMeta",
+          "key": "customField",
+          "type": "input",
+          "drillDown": "true",
+          "drillDownKey": "customFieldDrillDownKey"
+        }
+      ]
+    }
+  ],
+  "options": {
+    "layout": {
+      "rows": [
+        {
+          "cols": [
+            {
+              "fieldKey": "customField",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

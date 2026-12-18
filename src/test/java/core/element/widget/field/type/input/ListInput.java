@@ -92,11 +92,15 @@ public class ListInput<
 	}
 
 	@Override
+	public SelenideElement drilldownLink() {
+		return element().$(valueTag()).shouldBe(Condition.visible, widget().getExpectations().getTimeout())
+				.$(config().selectors.link);
+	}
+
+	@Override
 	public void drilldown(Consumer<String> consumer) {
 		String url = WebDriverRunner.url();
-		element().$(valueTag()).shouldBe(Condition.visible, widget().getExpectations().getTimeout())
-				.$(config().selectors.link)
-				.click();
+		drilldownLink().click();
 		webdriver().shouldNotHave(url(url), widget().getExpectations().getTimeout());
 		widget().getExpectations().getContextMenu();
 		$x("//body").exists();
