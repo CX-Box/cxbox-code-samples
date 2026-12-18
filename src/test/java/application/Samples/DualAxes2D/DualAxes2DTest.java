@@ -107,6 +107,28 @@ public class DualAxes2DTest extends BaseTestForSamples {
 
 	@Test
 	@Tag("Positive")
+	@DisplayName("Shared Y scale: sales by month and monthly average")
+	@Description("The chart and table show the same monthly average for all six months, between the April and May sales")
+	void sharedScale() {
+		DualAxes2DWidget chart = PlatformApp.screen("DualAxes2D shared Y scale").view()
+				.dualAxes2D("Monthly sales and average sales");
+		chart.checkMode(mode -> assertThat(mode).isEqualTo(Mode.CHART));
+		DocShots.png(chart.element(), ARTICLE, "shared_scale.png", WIDTH, HEIGHT);
+		DocShots.png(chart.element(), "new/v3.0.3", "CXBOX-1492.png", WIDTH, HEIGHT);
+
+		var table = chart.mode(Mode.TABLE).table();
+		assertThat(table.rows().streamCurrentPage().count()).isEqualTo(6);
+		table.rows().row(3).input(MONTH).checkValue(value -> assertThat(value).isEqualTo("Apr"));
+		table.rows().row(3).number(SUM).checkValue(value -> assertThat(value).isEqualByComparingTo(new BigDecimal(7000)));
+		table.rows().row(4).number(SUM).checkValue(value -> assertThat(value).isEqualByComparingTo(new BigDecimal(9000)));
+		for (int i = 0; i < 6; i++) {
+			table.rows().row(i).number("Monthly average, $")
+					.checkValue(value -> assertThat(value).isEqualByComparingTo(new BigDecimal(7083)));
+		}
+	}
+
+	@Test
+	@Tag("Positive")
 	@DisplayName("Tooltip: the text of descriptionFieldKey")
 	@Description("The tooltip of an element shows the description field of the record")
 	void tooltip() {
