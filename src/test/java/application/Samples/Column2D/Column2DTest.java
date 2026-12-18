@@ -4,6 +4,9 @@ import static io.qameta.allure.SeverityLevel.CRITICAL;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import application.config.BaseTestForSamples;
+import com.codeborne.selenide.Selenide;
+import com.codeborne.selenide.WebDriverRunner;
+import core.config.selenide.BrowserDevTools;
 import core.element.PlatformApp;
 import core.element.widget.chart.ChartWidget.Mode;
 import core.element.widget.chart.Column2DWidget;
@@ -16,6 +19,7 @@ import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.Dimension;
 
 @DisplayName("Column2D. The chart, its table mode and the options of chart2D")
 @Epic("Samples")
@@ -129,6 +133,44 @@ public class Column2DTest extends BaseTestForSamples {
 		Column2DWidget chart = PlatformApp.screen("Column2D widget axes").view().column2D("Sales per client");
 		chart.checkMode(mode -> assertThat(mode).isEqualTo(Mode.CHART));
 		DocShots.png(chart.element(), ARTICLE, "axes.png", WIDTH, HEIGHT);
+	}
+
+	@Test
+	@Tag("Positive")
+	@DisplayName("Value axis: line, grid and tick labels in all four directions")
+	@Description("Hiding parts of the value axis keeps the same clients and sales in every direction")
+	void valueAxis() {
+		var view = PlatformApp.screen("Column2D widget axes").view();
+		for (String mode : new String[]{"bt", "tb", "lr", "rl"}) {
+			Column2DWidget chart = view.column2DByName("myexample4255column2d" + mode);
+			assertThat(chart.bars()
+					.filter(row -> "Info Trust".equals(row.xValueField().getValue()))
+					.map(row -> row.yValueField().getValue())).containsExactly("5400");
+			DocShots.png(chart.element(), ARTICLE, "value_axis_" + mode + ".png", WIDTH, HEIGHT);
+		}
+		DocShots.png(view.column2D("Values on bars only").element(), "new/v3.0.3", "CXBOX-1484.png", WIDTH, HEIGHT);
+	}
+
+	@Test
+	@Tag("Positive")
+	@DisplayName("Value labels after narrowing and widening a chart")
+	@Description("All five bars remain available after resizing a chart with inner labels, without a rendering error")
+	void resizeWithLabels() {
+		var chart = PlatformApp.screen("Column2D widget axes").view().column2DByName("myexample4255column2dlr");
+		chart.checkMode(mode -> assertThat(mode).isEqualTo(Mode.CHART));
+		var window = WebDriverRunner.getWebDriver().manage().window();
+		var initial = window.getSize();
+		var width = chart.element().getSize().getWidth();
+		try {
+			window.setSize(new Dimension(760, initial.height));
+			Selenide.Wait().until(driver -> chart.element().getSize().getWidth() < width);
+			assertThat(chart.bars()).hasSize(5);
+		} finally {
+			window.setSize(initial);
+		}
+		Selenide.Wait().until(driver -> chart.element().getSize().getWidth() == width);
+		assertThat(chart.bars()).hasSize(5);
+		assertThat(BrowserDevTools.consoleLog()).noneMatch(message -> message.contains("TypeError"));
 	}
 
 	@Test

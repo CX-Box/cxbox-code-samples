@@ -126,6 +126,18 @@ public class Line2DTest extends BaseTestForSamples {
 
 	@Test
 	@Tag("Positive")
+	@DisplayName("Value axis: labels without line or grid")
+	@Description("The points for all six months remain visible without the grid and the Y axis line")
+	void valueAxis() {
+		var view = PlatformApp.screen("Line2D axis scale").view();
+		Line2DWidget chart = view.line2D("Sales per month without grid");
+		assertThat(chart.points().map(row -> row.xValueField().getValue()))
+				.containsExactly("Jan", "Feb", "Mar", "Apr", "May", "Jun");
+		DocShots.png(chart.element(), ARTICLE, "value_axis.png", WIDTH, HEIGHT);
+	}
+
+	@Test
+	@Tag("Positive")
 	@DisplayName("Tooltip: the text of descriptionFieldKey")
 	@Description("The tooltip of a point shows the description field instead of the X value; the table mode shows the same text in its column")
 	void tooltip() {
