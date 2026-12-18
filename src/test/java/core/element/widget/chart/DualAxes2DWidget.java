@@ -9,7 +9,7 @@ import io.qameta.allure.Allure;
 /**
  * A DualAxes2D widget: two 2D charts (the widgets of {@code options.dual2D.widgets}) drawn in one area.
  * <p>
- * The widget has no chart options of its own, so its records are checked in the table mode with {@link #table()}.
+ * The two nested widgets use the same records. Check the records in table mode with {@link #table()}.
  * The elements of the charts are found by the id of the record in the views of the chart: the first view is the
  * first widget of {@code options.dual2D.widgets}.
  */

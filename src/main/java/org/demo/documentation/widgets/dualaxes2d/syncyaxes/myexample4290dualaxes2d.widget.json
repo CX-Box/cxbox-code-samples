@@ -1,0 +1,32 @@
+{
+  "name": "myexample4290dualaxes2d",
+  "title": "Monthly sales and average sales",
+  "type": "DualAxes2D",
+  "bc": "myExampleBc4290",
+  "fields": [
+    {
+      "title": "Month",
+      "key": "month",
+      "type": "input"
+    },
+    {
+      "title": "Sum, $",
+      "key": "sum",
+      "type": "number"
+    },
+    {
+      "title": "Monthly average, $",
+      "key": "average",
+      "type": "number"
+    }
+  ],
+  "options": {
+    "dual2D": {
+      "widgets": [
+        "myexample4290column2d",
+        "myexample4290line2d"
+      ],
+      "syncYAxes": true
+    }
+  }
+}
