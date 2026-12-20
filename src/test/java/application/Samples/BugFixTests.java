@@ -7,8 +7,10 @@ import com.codeborne.selenide.SelenideElement;
 import java.io.File;
 import java.time.Duration;
 import java.util.List;
+import java.util.regex.Pattern;
 import lombok.SneakyThrows;
 import core.config.Constants;
+import core.config.selenide.BrowserDevTools;
 import core.element.PlatformApp;
 import core.element.widget.form.PlatformInlineFormWidget;
 import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.By;
 
 import java.time.LocalDate;
 
@@ -82,6 +85,60 @@ public class BugFixTests extends BaseTestForSamples {
 		field.checkRequired(message -> assertThat(message).isEqualTo(Constants.RequiredMessage));
 		var editor = field.element().$(".editor").shouldBe(visible);
 		assertThat(editor.getCssValue("border-color")).isEqualTo(ERROR_BORDER_COLOR);
+	}
+
+	/** The save requests of the bc: the address of a save ends with the name of the bc and the id of the record of the bc */
+	private static List<BrowserDevTools.NetworkRequest> saveRequests(String bcName) {
+		var url = Pattern.compile(".*/data/.*/" + bcName + "/[^/?]+(\\?.*)?$");
+		return BrowserDevTools.networkRequests().stream()
+				.filter(request -> List.of("PUT", "POST").contains(request.method()))
+				.filter(request -> url.matcher(request.url()).matches())
+				.toList();
+	}
+
+	@Test
+	@DisplayName("Switching rows in the multivalue popup saves only the record of the popup")
+	@Description("The popup of the multivalue field holds two pending changes: the checkbox of a row changed the multivalue of the "
+			+ "parent form and the cell of another row was edited. The selection moves to another row: the record of the popup is "
+			+ "saved and the change of the parent form stays unsaved. Before the fix the autosave of the row switch saved the parent form.")
+	public void rowSwitchInMultivaluePopupSavesOnlyThePopupRecord() {
+		//CXBOX-1482
+		// the BC of the form: the address of a save of its record ends with the name of the BC and the id of the record
+		String parentBc = "myexample3054";
+		// the BC of the popup of the multivalue field: the addresses of the saves of its records end with the name of the BC and the ids of the records
+		String popupBc = "myEntity3054MultiAssocListPopupEditInline";
+		// the checkbox of the selection column of a row of the popup: it changes the multivalue of the field of the form
+		By selectionCheckbox = By.cssSelector("td.ant-table-selection-column input");
+		// the value typed into the cell of a row of the popup
+		String editedValue = "Test data edited by the row switch";
+
+		var screen = PlatformApp.screen("AssocListPopup widget action");
+		screen.secondLevelView("Edit");
+		var form = screen.thirdLevelView("Edit Inline").form("AssocListPopup widget action edit Inline");
+		var field = form.multivalue("Custom Field");
+		BrowserDevTools.clearNetworkLog();
+		var rows = field.openPopup().list().rows();
+		// the checkbox of a row changes the multivalue of the field: a pending change of the parent form
+		rows.row(2).element().$(selectionCheckbox).click();
+		// the cell of the row under the cursor is edited: a pending change of the record of the popup
+		var edited = rows.clickRow(0);
+		edited.input("Custom Field").setValue(editedValue);
+		// the selection moves to another row
+		rows.clickRow(1);
+
+		Selenide.Wait().withTimeout(Duration.ofSeconds(30))
+				.withMessage("The row switch in the popup has not saved the record of the popup")
+				.until(driver -> !saveRequests(popupBc).isEmpty());
+		// the record of the popup is saved: the cell of the edited row shows the new value
+		rows.row(0).element().shouldHave(text(editedValue));
+		// the absence of a request is proved only after a quiet period: the autosave sends it right after the row switch
+		Selenide.sleep(Duration.ofSeconds(5).toMillis());
+
+		assertThat(saveRequests(parentBc))
+				.as("the row switch in the popup must not save the parent form")
+				.isEmpty();
+
+		$(PlatformApp.config().selectors.multivalueSave).click();
 	}
 
 	//CXBOX-1348: the test is commented out; it passes with the fix (the browser of the tests has no CryptoPro plugin, a test double of it is used)
