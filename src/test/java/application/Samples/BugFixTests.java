@@ -37,6 +37,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class BugFixTests extends BaseTestForSamples {
 
 	@Test
+	@DisplayName("Roles are displayed in name order after sign-in")
+	public void roleMenuDisplaysRolesInNameOrder() {
+		//CXBOX-416
+		var userMenu = PlatformApp.userMenu().shouldBeDisplayed();
+		var roles = userMenu.roles();
+		assertThat(roles).isNotEmpty().isSorted();
+		assertThat(userMenu.roles()).containsExactlyElementsOf(roles);
+	}
+
+	@Test
 	@DisplayName("Include Id when No Fields In Widgets On Bc ")
 	@Description("Id field should be automatically added to the API response when no fields of the Business Component (BC) are added to widgets on the screen during the initial load. Check when the BC has no visible fields but acts as a parent BC, child bc data should load")
 	public void testIncludeIdWhenNoFieldsInWidgetsOnBc () {
