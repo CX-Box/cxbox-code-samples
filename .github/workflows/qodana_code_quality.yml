@@ -26,6 +26,6 @@ jobs:
       - name: Build with Maven
         run: mvn clean install -U
       - name: 'Qodana Scan'
-        uses: JetBrains/qodana-action@v2026.2
+        uses: JetBrains/qodana-action@3f177b5256f93f0d147bb2d0c886399d0cf25145
         env:
           QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
