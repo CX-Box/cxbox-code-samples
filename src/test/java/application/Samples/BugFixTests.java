@@ -204,4 +204,25 @@ public class BugFixTests extends BaseTestForSamples {
 		assertThat(list.rows().streamCurrentPage().count()).isEqualTo(3);
 	}
 
+	@Test
+	@DisplayName("Create button after the form with validation errors was left")
+	@Description("The create button of a list view and the creation form with a required field work with the same BC. "
+			+ "Leaving the invalid form through the main menu allows Add to open the form for a new record.")
+	public void createButtonAfterLeavingFormWithValidationFails() {
+		//CXBOX-294
+		var screenName = "Validation fails on view change";
+		var screen = PlatformApp.screen(screenName);
+		var list = screen.secondLevelView("List").listInline("List title");
+		list.actions().clickWithDrilldown("Add");
+		var form = screen.view().form("Form title");
+		form.actions().click("Save");
+		form.input("Custom Field").checkRequired(message -> assertThat(message).isEqualTo(Constants.RequiredMessage));
+		var firstFormUrl = PlatformApp.getUrl();
+
+		list = PlatformApp.screen(screenName).secondLevelView("List").listInline("List title");
+		list.actions().clickWithDrilldown("Add");
+		screen.view().form("Form title").element().shouldBe(visible);
+		screen.checkUrl(url -> assertThat(url).contains("/view/myexample6510form/myexample6510/").isNotEqualTo(firstFormUrl));
+	}
+
 }
