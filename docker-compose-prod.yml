@@ -64,8 +64,8 @@ services:
       - ./docker/keycloak-config/master-realm.json:/opt/keycloak/data/import/master-realm.json:ro
       - ./docker/keycloak-config/cxbox-realm.json:/opt/keycloak/data/import/cxbox-realm.json:ro
       - ./docker/keycloak-config/cxbox-users-0.json:/opt/keycloak/data/import/cxbox-users-0.json:ro
-    expose:
-      - 9080
+    ports:
+      - "127.0.0.1:9081:9080"
 
   cxbox-code-samples-postgres:
     image: postgres:17.4
