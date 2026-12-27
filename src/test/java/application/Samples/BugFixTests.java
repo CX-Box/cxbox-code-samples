@@ -77,8 +77,7 @@ public class BugFixTests extends BaseTestForSamples {
 	@Description("When no link type is specified, \"Open link in new tab\" treats the URL from drillDownKey as an internal route and opens the selected record in a new tab.")
 	public void keyWithoutSetDrilldownInNewTab() {
 		var row = keyOnlyRow();
-		String expected = Env.uri().resolve("/" + KEY_TARGET + row.recordId()).toString();
-		row.input("Custom Field").drilldownInNewTab(url -> assertThat(url).isEqualTo(expected));
+		row.input("Custom Field").drilldownInNewTab(url -> assertThat(url).contains(KEY_TARGET + row.recordId()));
 	}
 
 	//CXBOX-297

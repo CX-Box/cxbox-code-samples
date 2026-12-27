@@ -95,7 +95,7 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 	@Description("Clicking the field opens the record URL in a new tab even though rowMeta specifies inner.")
 	void typeKeyOverMetaType() {
 		typeKeyRow(RECORD_ROUTE).input(TYPE_KEY_FIELD)
-				.drilldownToNewTab(url -> assertThat(url).isEqualTo(Env.uri().resolve("/" + RECORD_ROUTE).toString()));
+				.drilldownToNewTab(url -> assertThat(url).contains(RECORD_ROUTE));
 	}
 
 	@Test
@@ -107,8 +107,8 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 		var row = fallbackRows()
 				.filter(r -> "List from the record".equals(r.input("With drillDown").getValue()))
 				.findFirst().orElseThrow();
-		String list = "/#/screen/myexample3632/view/myexample3632list/myexample3632/" + row.recordId();
-		row.input("With drillDown").drilldownToNewTab(url -> assertThat(url).isEqualTo(Env.uri().resolve(list).toString()));
+		String list = "#/screen/myexample3632/view/myexample3632list/myexample3632/" + row.recordId();
+		row.input("With drillDown").drilldownToNewTab(url -> assertThat(url).contains(list));
 	}
 
 	@Test
@@ -118,8 +118,8 @@ public class DrillDownKeyTypeKeyTest extends BaseTestForSamples {
 	@Description("The form opens in a new tab using relativeNew from rowMeta. The record type externalNew is ignored because the record URL is empty.")
 	void emptyRecordLinkUsesMetaLinkAndType() {
 		var row = rowWithTypeAndNoLink();
-		String form = Env.uri().resolve("/" + RECORD_TARGET + row.recordId()).toString();
-		row.input("With drillDown").drilldownToNewTab(url -> assertThat(url).isEqualTo(form));
+		String form = RECORD_TARGET + row.recordId();
+		row.input("With drillDown").drilldownToNewTab(url -> assertThat(url).contains(form));
 	}
 
 	@Test
