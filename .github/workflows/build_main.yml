@@ -80,16 +80,16 @@ jobs:
           key: maven-${{ runner.os }}-jdk${{ matrix.java }}-${{ hashFiles('**/pom.xml') }}-partial-${{ github.run_id }}
       - name: Login to Docker Hub
         if: matrix.java == '17'
-        uses: docker/login-action@v2
+        uses: docker/login-action@465a07811f14bebb1938fbed4728c6a1ff8901fc
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Set up Docker Build
         if: matrix.java == '17'
-        uses: docker/setup-buildx-action@v2
+        uses: docker/setup-buildx-action@885d1462b80bc1c1c7f0b00334ad271f09369c55
       - name: Build and push
         if: matrix.java == '17'
-        uses: docker/build-push-action@v4
+        uses: docker/build-push-action@0a97817b6ade9f46837855d676c4cca3a2471fc9
         with:
           context: .
           file: ./Dockerfile
@@ -97,17 +97,25 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/cxbox-code-samples:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/cxbox-code-samples:${{ github.sha }}
+      - name: Prepare Keycloak password
+        id: compose_env
+        if: matrix.java == '17'
+        env:
+          CXBOX_KEYCLOAK_PASSWORD: ${{ secrets.CXBOX_KEYCLOAK_PASSWORD }}
+        run: |
+          set +x
+          install -m 600 /dev/null .env
+          echo "CXBOX_KEYCLOAK_PASSWORD='${CXBOX_KEYCLOAK_PASSWORD:?}'" > .env
       - name: prepare - stop all containers from previous deploy
         if: matrix.java == '17'
-        uses: appleboy/ssh-action@v0.1.10
+        uses: appleboy/ssh-action@334f9259f2f8eb3376d33fa4c684fff373f2c2a6
         with:
           host: 188.124.37.74
           username: ${{ secrets.CXBOX_DEMO_SSH_USER }}
           password: ${{ secrets.CXBOX_DEMO_SSH_PASSWORD }}
           port: 22
           script: |
-            sudo mkdir /home/cxbox/code-samples || true
-            sudo chmod -R 777 /home/cxbox/code-samples || true
+            install -d -m 700 /home/cxbox/code-samples /home/cxbox/.code-samples-scp || exit 1
             cd /home/cxbox/code-samples
             sudo docker ps
             sudo docker compose -f docker-compose-prod.yml rm -svfa || true
@@ -117,25 +125,30 @@ jobs:
             sudo docker ps
       - name: prepare - copy files from new release and delete old files
         if: matrix.java == '17'
-        uses: appleboy/scp-action@v0.1.4
+        uses: appleboy/scp-action@8a92fcdb1eb4ffbf538b2fa286739760aac8a95b
+        env:
+          SCP_TAR_TMP_PATH: /home/cxbox/.code-samples-scp/
         with:
           host: 188.124.37.74
           username:  ${{ secrets.CXBOX_DEMO_SSH_USER }}
           password: ${{ secrets.CXBOX_DEMO_SSH_PASSWORD }}
           port: 22
-          source: "docker,docker-compose-prod.yml"
+          source: "docker,docker-compose-prod.yml,.env,!docker/keycloak-config/master-users-0.json"
           target: /home/cxbox/code-samples
           rm: true
+      - name: Remove runner environment file
+        if: always() && steps.compose_env.outcome == 'success'
+        run: rm -f .env
       - name: start
         if: matrix.java == '17'
-        uses: appleboy/ssh-action@v1.0.0
+        uses: appleboy/ssh-action@55dabf81b49d4120609345970c91507e2d734799
         with:
           host: 188.124.37.74
           username: ${{ secrets.CXBOX_DEMO_SSH_USER }}
           password: ${{ secrets.CXBOX_DEMO_SSH_PASSWORD }}
           port: 22
           script: |
-            sudo chmod -R 777 /home/cxbox/code-samples || true
+            chmod 700 /home/cxbox/code-samples || exit 1
             cd /home/cxbox/code-samples
             sudo CODE_SAMPLES_TAG=${{ github.sha }} docker compose -f docker-compose-prod.yml up -d --wait -t 60
             sudo docker image inspect cxbox/cxbox-code-samples:${{ github.sha }} --format 'deployed image {{.Id}} created {{.Created}}'

@@ -12,8 +12,7 @@ services:
       CXBOX_APP_2: 'cxbox-code-samples-node-1:8080'
       KEYCLOAK_1: 'cxbox-code-samples-keycloak:9080'
     ports:
-      - "81:80"
-      - "441:443"
+      - "127.0.0.1:81:80"
     restart: always
     depends_on:
       - cxbox-code-samples-node-1
@@ -39,11 +38,8 @@ services:
       MINIO_SECRET_KEY: 'prCv8t9LGRH18FB5pLr5jqDZ/dixZkb9cFajueGW'
       MINIO_URL: 'http://cxbox-code-samples-minio:9000'
       MINIO_DEFAULT_BUCKETS: 'edcs3gnsadevb'
-      JAVA_TOOL_OPTIONS: '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005'
     expose:
       - 8080
-    ports:
-      - "127.0.0.1:5005:5005"
     restart: always
     depends_on:
       - cxbox-code-samples-postgres
@@ -62,10 +58,12 @@ services:
       KC_METRICS_ENABLED: "true"
       COMMENT: "If you get error `HTTPS required` on MacOS. FIX: In Docker Desktop network configuration: Settings → Resources → Network → Port binding behavior  set to: 'Localhost by default' (https://github.com/quarkusio/quarkus/discussions/48905)"
       KC_BOOTSTRAP_ADMIN_USERNAME: cxbox_admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${CXBOX_DEMO_KEYCLOAK_PASSWORD:-ASfj123214LASJhFLASldkasF3LhDGASF}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${CXBOX_KEYCLOAK_PASSWORD:?Set CXBOX_KEYCLOAK_PASSWORD}
     command: start-dev --import-realm --features=scripts
     volumes:
-      - ./docker/keycloak-config:/opt/keycloak/data/import/
+      - ./docker/keycloak-config/master-realm.json:/opt/keycloak/data/import/master-realm.json:ro
+      - ./docker/keycloak-config/cxbox-realm.json:/opt/keycloak/data/import/cxbox-realm.json:ro
+      - ./docker/keycloak-config/cxbox-users-0.json:/opt/keycloak/data/import/cxbox-users-0.json:ro
     expose:
       - 9080
 
