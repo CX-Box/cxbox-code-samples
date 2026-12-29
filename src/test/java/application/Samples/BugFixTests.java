@@ -15,6 +15,7 @@ import java.util.List;
 import lombok.SneakyThrows;
 import core.config.Constants;
 import core.element.PlatformApp;
+import core.util.DocShots;
 import core.element.widget.form.PlatformInlineFormWidget;
 import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
 import core.element.widget.list.realization.inline.list.PlatformListWidgetInline;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
+import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
@@ -113,6 +115,41 @@ public class BugFixTests extends BaseTestForSamples {
 		field.drilldown(url -> assertThat(url).contains(KEY_TARGET));
 		PlatformApp.currentScreen().view().info("Opened by drillDownKey")
 				.input("Custom Field").checkValue(value -> assertThat(value).isEqualTo(original));
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("Radio filters by its value and Money sets a lower bound in the same multifield")
+	@Description("Click ThreeRE and then 300 in Field_3. Radio keeps only Field_3, Money also includes Field_4 and Field_5.")
+	public void multifieldByDrillDownKey() {
+		var list = PlatformApp.screen("Drilldown filters")
+				.secondLevelView("DrillDown with DrillDownKey")
+				.listInline("List (with drilldown filter to self)");
+
+		var group = multifieldOfThirdRecord(list);
+		DocShots.png(list.element(), DRILLDOWN_ARTICLE, "multifield4300.png", 1360, 1000);
+		group.$$("a").shouldHave(size(2));
+		group.$("[data-test-field-type='radio'] a").shouldBe(visible).click();
+		list.rows().element().shouldHave(size(1));
+		list.rows().row(0).input("Custom Field Input").checkValue(value -> assertThat(value).isEqualTo("Field_3"));
+
+		list.headers().clearFilters();
+		multifieldOfThirdRecord(list).$("[data-test-field-type='money'] a").shouldBe(visible).click();
+		list.rows().element().shouldHave(size(3));
+		assertThat(list.rows().streamCurrentPage().map(row -> row.input("Custom Field Input").getValue()))
+				.containsExactlyInAnyOrder("Field_3", "Field_4", "Field_5");
+	}
+
+	private static SelenideElement multifieldOfThirdRecord(PlatformListWidgetInline list) {
+		list.rows().element().shouldHave(size(5));
+		var row = list.rows().streamCurrentPage()
+				.filter(r -> "Field_3".equals(r.input("Custom Field Input").getValue()))
+				.findFirst().orElseThrow();
+		return row.multivalueField("Custom Field Multifield").element().shouldBe(visible);
 	}
 
 	@Test
