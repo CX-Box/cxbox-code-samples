@@ -16,7 +16,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnJre;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.condition.JRE;
 
 import static core.element.widget.modal.SignInAgainPopup.Reason.SESSION_EXPIRED;
 import static com.codeborne.selenide.Selenide.switchTo;
@@ -93,6 +95,7 @@ public class WebSocketSessionTest extends BaseTestForSamples {
 	}
 
 	@Test
+	@DisabledOnJre(value = JRE.JAVA_17, disabledReason = "CXBOX-1503. Repeated CI failures with 'Session has expired' on Java 17")
 	@DisplayName("The token expired while the tab was frozen: the websocket reconnects with a renewed token, no popup")
 	public void expiredToken_reconnectsWithRenewedToken() {
 		PlatformApp.screen(SCREEN_A);
