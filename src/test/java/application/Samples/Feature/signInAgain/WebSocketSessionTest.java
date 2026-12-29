@@ -16,9 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnJre;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.junit.jupiter.api.condition.JRE;
 
 import static core.element.widget.modal.SignInAgainPopup.Reason.SESSION_EXPIRED;
 import static com.codeborne.selenide.Selenide.switchTo;
@@ -73,6 +71,8 @@ public class WebSocketSessionTest extends BaseTestForSamples {
 	@BeforeEach
 	@Override
 	public void beforeEach() {
+		// Both scenarios need a fresh Keycloak session before they change the token or log out in another tab.
+		Selenide.closeWebDriver();
 		super.beforeEach();
 		BrowserDevTools.grantClipboardPermission(Env.uri());
 	}
@@ -95,7 +95,6 @@ public class WebSocketSessionTest extends BaseTestForSamples {
 	}
 
 	@Test
-	@DisabledOnJre(value = JRE.JAVA_17, disabledReason = "CXBOX-1503. Repeated CI failures with 'Session has expired' on Java 17")
 	@DisplayName("The token expired while the tab was frozen: the websocket reconnects with a renewed token, no popup")
 	public void expiredToken_reconnectsWithRenewedToken() {
 		PlatformApp.screen(SCREEN_A);
