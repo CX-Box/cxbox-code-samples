@@ -71,6 +71,8 @@ public class WebSocketSessionTest extends BaseTestForSamples {
 	@BeforeEach
 	@Override
 	public void beforeEach() {
+		// Both scenarios need a fresh Keycloak session before they change the token or log out in another tab.
+		Selenide.closeWebDriver();
 		super.beforeEach();
 		BrowserDevTools.grantClipboardPermission(Env.uri());
 	}
