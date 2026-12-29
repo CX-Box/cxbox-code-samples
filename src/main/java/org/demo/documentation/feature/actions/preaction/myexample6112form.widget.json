@@ -1,0 +1,48 @@
+{
+  "name": "myexample6112form",
+  "title": "Form title",
+  "type": "Form",
+  "bc": "myExampleBc6112",
+  "fields": [
+    {
+      "label": "Name",
+      "key": "name",
+      "type": "input"
+    },
+    {
+      "label": "Status",
+      "key": "status",
+      "type": "radio"
+    }
+  ],
+  "options": {
+    "actionGroups": {
+      "include": [
+        "approve",
+        "notify",
+        "remove",
+        "review"
+      ]
+    },
+    "layout": {
+      "rows": [
+        {
+          "cols": [
+            {
+              "fieldKey": "name",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "cols": [
+            {
+              "fieldKey": "status",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

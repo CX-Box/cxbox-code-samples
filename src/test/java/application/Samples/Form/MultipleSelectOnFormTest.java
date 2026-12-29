@@ -293,7 +293,8 @@ public class MultipleSelectOnFormTest extends BaseTestForSamples {
 				.checkValue(val -> assertThat(val).isEqualTo(Set.of("Low")));
 		customField.setValue(Set.of("Middle", "Low"))
 				.checkValue(val -> assertThat(val).isEqualTo(Set.of("Middle", "Low")));
-		customField.setValue(Set.of("Low"));
+		customField.setValue(Set.of("Low"))
+				.checkValue(val -> assertThat(val).isEqualTo(Set.of("Low")));
 	}
 
 	@Test

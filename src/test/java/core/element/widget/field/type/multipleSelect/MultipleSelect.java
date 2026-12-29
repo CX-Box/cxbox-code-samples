@@ -3,9 +3,9 @@ package core.element.widget.field.type.multipleSelect;
 import core.util.report.StepReport;
 import static core.util.i18n.CoreMessageSource.message;
 
+import com.codeborne.selenide.CollectionCondition;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.ElementsCollection;
-import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 import core.element.widget.AbstractWidget;
 import core.element.widget.PlatformIdentifier;
@@ -176,22 +176,21 @@ public class MultipleSelect<W extends AbstractWidget<ExpectationPattern, W>, SEL
 				.$$(By.tagName("li"));
 	}
 
+	@Override
 	public SELF clear() {
-		if (false) {
-			return Clear.super.clear();
-		}
 		StepReport.service(message("field.clear", getFieldIdentifier()), () -> {
-			ElementsCollection closeX = element()
-					.shouldBe(Condition.exist, widget().getExpectations().getTimeout())
-					.$$("i[aria-label=\"icon: close\"]");
-			for (int i = 0; i <= closeX.size(); i++) {
-				if (closeX.get(i).is(Condition.exist)) {
-					closeX.get(i).click();
-				}
+			var timeout = widget().getExpectations().getTimeout();
+			ElementsCollection removeButtons = element()
+					.shouldBe(Condition.exist, timeout)
+					.$$("[data-test-field-multipleselect-item-clear='true']");
+			int remaining = removeButtons.size();
+			while (remaining > 0) {
+				removeButtons.first().click();
+				removeButtons.shouldHave(CollectionCondition.sizeLessThan(remaining), timeout);
+				remaining = removeButtons.size();
 			}
 			$("body").sendKeys(Keys.ESCAPE);
 		});
-		Selenide.sleep(1000) ;//TODO >> After adding skeleton at multivalue popup add popup wait
 		return (SELF) this;
 	}
 }

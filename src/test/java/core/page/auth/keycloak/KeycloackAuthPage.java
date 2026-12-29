@@ -51,16 +51,17 @@ public class KeycloackAuthPage extends AuthPage implements AuthWithUsernameAndPa
 							.withTimeout(SIGN_IN_TIMEOUT)
 							.withMessage("the application has shown neither the menu nor the login form")
 							.until(driver -> menuItem.exists() || KeycloackAuthPage.login.exists());
-					if (KeycloackAuthPage.login.exists()) {
-						authWithUsernameAndPassword(username, password, appUri);
-						return;
-					}
-					String signedInUsername = signedInUsername();
-					step.parameter(message("parameter.user"), signedInUsername);
-					if (!username.equalsIgnoreCase(signedInUsername)) {
+					if (!KeycloackAuthPage.login.exists()) {
+						String signedInUsername = signedInUsername();
+						step.parameter(message("parameter.user"), signedInUsername);
+						if (username.equalsIgnoreCase(signedInUsername)) {
+							return;
+						}
 						logout(appUri);
-						authWithUsernameAndPassword(username, password, appUri);
 					}
+					authWithUsernameAndPassword(username, password, appUri);
+					// The application loads the available screens after the OIDC callback stores the user.
+					menuItem.shouldBe(Condition.exist, SIGN_IN_TIMEOUT);
 				}
 		);
 	}
