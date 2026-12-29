@@ -36,14 +36,27 @@ public class MyExample4300WithDrilldownKeyService extends
 	@Override
 	protected MyExample4300WithDrilldownKeyDTO entityToDto(final BusinessComponent bc, final MyEntity4300WithDriildownKey entity) {
 		MyExample4300WithDrilldownKeyDTO dto = super.entityToDto(bc, entity);
-		String s = "screen/MyExample4300/view/MyExample4300DrilldownKey?" + drilldownService.formUrlFilterPart(createFC(dto));
+		String view = "screen/MyExample4300/view/MyExample4300DrilldownKey?";
+		FC radio = new FC();
+		radio.add(CxboxMyExample4300Controller.myExample4300DrilldownKey,
+				MyExample4300WithDrilldownKeyDTO.class, Custom4300FilterBuilder.type(), fb -> fb
+						.customRadio(MyExample4300WithDrilldownKeyDTO_.customFieldRadio,
+								Optional.ofNullable(dto.getCustomFieldRadioMultiField()).map(List::of).orElse(List.of())));
+		dto.setCustomFieldRadioMultiFieldDrilldownKey(view + drilldownService.formUrlFilterPart(radio));
+
+		FC money = new FC();
+		money.add(CxboxMyExample4300Controller.myExample4300DrilldownKey,
+				MyExample4300WithDrilldownKeyDTO.class, Custom4300FilterBuilder.type(), fb -> fb
+						.customMoneyFromTo(MyExample4300WithDrilldownKeyDTO_.customFieldMoney, dto.getCustomFieldMoneyMultiField(), null));
+		dto.setCustomFieldMoneyMultiFieldDrilldownKey(view + drilldownService.formUrlFilterPart(money));
+
+		String s = view + drilldownService.formUrlFilterPart(createFC(dto));
 		dto.setCustomFieldDrilldownKey(s);
 		dto.setCustomFieldSuggestionPickListDrilldownKey(s);
 		dto.setCustomFieldMultivalueHoverDrilldownKey(s);
 		dto.setCustomFieldHintDrilldownKey(s);
 		dto.setCustomFieldMultivalueDrilldownKey(s);
 		dto.setCustomFieldMultipleSelectDrilldownKey(s);
-		dto.setCustomFieldRadioMultiFieldDrilldownKey(s);
 		dto.setCustomFieldInlinePickListDrilldownKey(s);
 		dto.setCustomFieldInlinePickListDrilldownKey(s);
 		dto.setCustomFieldRadioDrilldownKey(s);
@@ -60,7 +73,6 @@ public class MyExample4300WithDrilldownKeyService extends
 		dto.setCustomFieldCheckboxDrilldownKey(s);
 		dto.setCustomFieldDateTimeDrilldownKey(s);
 		dto.setCustomFieldTextDrilldownKey(s);
-		dto.setCustomFieldRadioMultiFieldDrilldownKey(s);
 		return dto;
 	}
 
