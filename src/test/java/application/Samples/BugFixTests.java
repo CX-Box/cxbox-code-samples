@@ -84,6 +84,40 @@ public class BugFixTests extends BaseTestForSamples {
 		assertThat(editor.getCssValue("border-color")).isEqualTo(ERROR_BORDER_COLOR);
 	}
 
+	/** Offsets (px) of the centre of the checkbox from the centre of its label, for every option of the open drop-down. */
+	private static final String CHECKBOX_LABEL_OFFSETS = """
+			const dropdown = arguments[0];
+			return [...dropdown.querySelectorAll('li')].map(li => {
+				const c = li.querySelector('span[class*="checkboxIcon"]').getBoundingClientRect();
+				const l = li.querySelector('span[data-test-field-multipleselect-item]').getBoundingClientRect();
+				return (c.top + c.height / 2) - (l.top + l.height / 2);
+			});
+			""";
+
+	@Test
+	@DisplayName("The checkbox of an option of a MultipleSelect drop-down is aligned with its label")
+	@Description("The drop-down of a MultipleSelect field in a list row is opened. The centre of the checkbox of every option "
+			+ "must be on the same line as the centre of its label (the difference is at most 2 px). Before the fix the "
+			+ "checkbox stood 3.5 px higher than the label.")
+	@SneakyThrows
+	public void multipleSelectCheckboxAlignedWithLabel() {
+		//CXBOX-909
+		var list = PlatformApp.screen("MultipleSelect basic")
+				.secondLevelView("List")
+				.listInline("List title");
+		var row = list.rows().clickRow(0);
+		var field = row.multipleSelect("Custom Field");
+		field.element().click();
+		var dropdown = $$("div[class^='ant-select-dropdown MultipleSelectField__dropDownMenu']").findBy(visible);
+		var shotsDir = System.getProperty("cxbox.shots.dir");
+		if (shotsDir != null) {
+			javax.imageio.ImageIO.write(dropdown.screenshotAsImage(), "png", new File(shotsDir, System.getProperty("cxbox.shot.name", "CXBOX-909.png")));
+		}
+		List<Number> offsets = Selenide.executeJavaScript(CHECKBOX_LABEL_OFFSETS, dropdown);
+		assertThat(offsets).isNotEmpty();
+		assertThat(offsets).allSatisfy(offset -> assertThat(Math.abs(offset.doubleValue())).isLessThanOrEqualTo(2.0));
+	}
+
 	//CXBOX-1348: the test is commented out; it passes with the fix (the browser of the tests has no CryptoPro plugin, a test double of it is used)
 //	/**
 //	 * The browser of the tests has no CryptoPro plugin: a test double of it gives one certificate, and every other call
