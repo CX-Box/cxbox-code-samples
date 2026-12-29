@@ -15,6 +15,7 @@ import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
 import core.element.widget.list.realization.inline.list.PlatformListWidgetInline;
 import core.element.widget.statblock.StatsBlock;
 import core.element.widget.statblock.StatsBlockWidget;
+import core.util.DocShots;
 import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import lombok.extern.slf4j.Slf4j;
@@ -116,6 +117,119 @@ public class BugFixTests extends BaseTestForSamples {
 		List<Number> offsets = Selenide.executeJavaScript(CHECKBOX_LABEL_OFFSETS, dropdown);
 		assertThat(offsets).isNotEmpty();
 		assertThat(offsets).allSatisfy(offset -> assertThat(Math.abs(offset.doubleValue())).isLessThanOrEqualTo(2.0));
+	}
+
+	/**
+	 * The screen of the CXBOX-640 sample: its first row holds the value {@value #LEGACY_VALUE},
+	 * which is absent from the field meta {@code values} (it is only in {@code allValues}, together with its icon).
+	 */
+	private static final String SCREEN_640 = "Dictionary value missing from values";
+
+	private static final int LEGACY_ROW = 0;
+
+	private static final String LEGACY_VALUE = "Reference";
+
+	/** The icon of the legacy value in {@code allValues}: an antd icon, rendered as {@code i.anticon.anticon-paper-clip}. */
+	private static final String LEGACY_ICON = ".anticon-paper-clip";
+
+	/** The release of the release notes where the pictures of the ticket go (taken with -DdocShots=<docs of cxbox-doc>). */
+	private static final String RELEASE_640 = "new/v3.0.3";
+
+	/** after: the code with the fix; before: the same test on the code without it (-DdocShotKind=before). */
+	private static final String SHOT_KIND_640 = System.getProperty("docShotKind", "after");
+
+	@Test
+	@DisplayName("Dictionary: a value absent from the meta values is displayed in the read and edit mode")
+	@Description("The value of the row is in the database, but the field meta values do not contain it (e.g. it was excluded from the dictionary). The text of the value must be displayed in the list and in the form, in the read and in the edit mode.")
+	public void dictionaryValueAbsentFromValuesIsDisplayed() {
+		//CXBOX-640
+		var view = PlatformApp.screen(SCREEN_640).view();
+		var list = view.listInlineByName("myexample640list");
+		var form = view.formByName("myexample640form");
+
+		// read mode of the list
+		list.rows().row(LEGACY_ROW)
+				.dictionary("Document")
+				.checkValue(value -> assertThat(value).contains(LEGACY_VALUE));
+
+		// edit mode of the list and the form of the same row
+		var row = list.rows().clickRow(LEGACY_ROW);
+		row.dictionary("Document")
+				.checkValue(value -> assertThat(value).contains(LEGACY_VALUE));
+		form.dictionary("Document")
+				.checkValue(value -> assertThat(value).contains(LEGACY_VALUE));
+	}
+
+	@Test
+	@DisplayName("Dictionary: the icon of a value absent from the meta values is displayed as the icons of the other values")
+	@Description("The value of the row is absent from the field meta values, but its icon is in allValues. The icon must be displayed the same way as for the values that are in values: in the read mode (also in the icon mode) and in the edit mode, the dropdown must not offer the absent value.")
+	public void dictionaryIconOfValueAbsentFromValuesIsDisplayed() {
+		//CXBOX-640
+		var view = PlatformApp.screen(SCREEN_640).view();
+		var list = view.listInlineByName("myexample640list");
+		var form = view.formByName("myexample640form");
+
+		list.rows().row(LEGACY_ROW).dictionary("Document").element().shouldBe(visible);
+		try {
+			// the picture is taken before the checks: on the code without the fix the first of them fails
+			DocShots.png($("main"), RELEASE_640, "CXBOX-640-read-" + SHOT_KIND_640 + ".png", 1600, 1000);
+
+			// read mode: the values that are in values have their icons, the absent one must have its icon too
+			list.rows().row(LEGACY_ROW + 1).dictionary("Document").element().$(".anticon").shouldBe(visible);
+			list.rows().row(LEGACY_ROW).dictionary("Document").element().$(LEGACY_ICON).shouldBe(visible);
+			// icon mode of another list on the same data: only the icon is displayed
+			$("[data-test-widget-name='myexample640listiconmode']")
+					.$$("[data-test-field-value]")
+					.get(LEGACY_ROW)
+					.$(LEGACY_ICON)
+					.shouldBe(visible);
+		} finally {
+			// the picture of the edit mode is taken even if a check of the read mode has failed
+			list.rows().clickRow(LEGACY_ROW);
+			DocShots.png($("main"), RELEASE_640, "CXBOX-640-edit-" + SHOT_KIND_640 + ".png", 1600, 1000);
+		}
+
+		// edit mode: the selected value is displayed with its icon in the list and in the form
+		var row = list.rows().row(LEGACY_ROW);
+		row.dictionary("Document").element().$(".ant-select-selection-selected-value " + LEGACY_ICON).shouldBe(visible);
+		form.dictionary("Document").element().$(".ant-select-selection-selected-value " + LEGACY_ICON).shouldBe(visible);
+
+		// the absent value is displayed, but it is not offered for a choice
+		form.dictionary("Document").getOptions(); // opens the dropdown
+		assertThat($$("li.ant-select-dropdown-menu-item").filter(visible).texts())
+				.containsExactly("Policy", "Technical", "Legal");
+	}
+
+	@Test
+	@DisplayName("Dictionary: icon mode shows only the icon when editing an excluded value")
+	@Description("When the row is opened for editing in icon mode, the saved value appears "
+			+ "as an icon without a text label.")
+	public void dictionaryShowsOnlyIconForExcludedValueInEditMode() {
+		//CXBOX-640
+		var list = PlatformApp.screen(SCREEN_640).view().listInlineByName("myexample640listiconmode");
+		var selectedValue = list.rows().clickRow(LEGACY_ROW)
+				.dictionary("Document")
+				.element()
+				.$(".ant-select-selection-selected-value");
+
+		selectedValue.$(LEGACY_ICON).shouldBe(visible);
+		selectedValue.shouldNotHave(text(LEGACY_VALUE));
+	}
+
+	@Test
+	@DisplayName("Dictionary: search excludes a saved value that is no longer available")
+	@Description("The form displays the saved value. When a search matches only that excluded value, "
+			+ "the dropdown shows the empty state.")
+	public void dictionarySearchShowsEmptyStateForExcludedValue() {
+		//CXBOX-640
+		var view = PlatformApp.screen(SCREEN_640).view();
+		view.listInlineByName("myexample640list").rows().clickRow(LEGACY_ROW);
+		var document = view.formByName("myexample640form").dictionary("Document");
+		document.checkValue(value -> assertThat(value).contains(LEGACY_VALUE));
+
+		document.getOptions(); // Wait for the dropdown to open before typing.
+		document.element().$("input").setValue("Ref");
+		document.dropDownOption().$(".ant-empty").shouldBe(visible);
 	}
 
 	//CXBOX-1348: the test is commented out; it passes with the fix (the browser of the tests has no CryptoPro plugin, a test double of it is used)
