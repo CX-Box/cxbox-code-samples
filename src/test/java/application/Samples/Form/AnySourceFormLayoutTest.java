@@ -1,7 +1,7 @@
 package application.Samples.Form;
 
 import application.config.BaseTestForSamples;
-import core.element.PlatformApp;
+import application.config.props.Env;
 import core.element.screen.view.PlatformView;
 import core.element.widget.form.PlatformFormWidget;
 import io.qameta.allure.Epic;
@@ -11,10 +11,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.time.Duration;
+
 import static com.codeborne.selenide.Condition.enabled;
 import static com.codeborne.selenide.Condition.exactValue;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selectors.by;
+import static com.codeborne.selenide.Selenide.$;
+import static com.codeborne.selenide.Selenide.open;
 import static com.codeborne.selenide.Selenide.refresh;
 import static com.codeborne.selenide.Selenide.screenshot;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,7 +32,7 @@ class AnySourceFormLayoutTest extends BaseTestForSamples {
 	@Test
 	@DisplayName("A separate Save validates and persists fields from two AnySource forms")
 	void saveBothForms() {
-		var view = openLayout("Two forms");
+		var view = openLayout("myexample8310split", "Customer details");
 		var customers = view.form("Customer details");
 		var products = view.form("Product details");
 		var actions = view.form("Order actions").actions();
@@ -84,12 +88,12 @@ class AnySourceFormLayoutTest extends BaseTestForSamples {
 	// CXBOX-310
 	@ParameterizedTest(name = "{0}")
 	@CsvSource({
-			"One form, Order details, Order details, Order details",
-			"Three forms, Customer, City, Product"
+			"One form, myexample8310combined, Order details, Order details, Order details",
+			"Three forms, myexample8310separate, Customer, City, Product"
 	})
 	@DisplayName("The same three forceActive inputs update dependent fields before Save")
-	void forceActiveInOneAndThreeForms(String layout, String customerForm, String cityForm, String productForm) {
-		var view = openLayout(layout);
+	void forceActiveInOneAndThreeForms(String layout, String viewName, String customerForm, String cityForm, String productForm) {
+		var view = openLayout(viewName, customerForm);
 		var customer = view.form(customerForm);
 		var city = view.form(cityForm);
 		var product = view.form(productForm);
@@ -108,8 +112,10 @@ class AnySourceFormLayoutTest extends BaseTestForSamples {
 		}
 	}
 
-	private static PlatformView openLayout(String name) {
-		return PlatformApp.screen("Form widget layout with AnySource").secondLevelView(name);
+	private static PlatformView openLayout(String viewName, String firstFormTitle) {
+		open(Env.uri().resolve("#/screen/myexample8310/view/" + viewName).toString());
+		$(by("data-test-widget-title", firstFormTitle)).shouldBe(visible, Duration.ofSeconds(15));
+		return new PlatformView();
 	}
 
 	private static void checkValue(PlatformFormWidget form, String label, String value) {
