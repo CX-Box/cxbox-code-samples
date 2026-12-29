@@ -1,16 +1,26 @@
 package application.Samples;
 
 import application.config.BaseTestForSamples;
+import com.codeborne.selenide.ClickOptions;
 import com.codeborne.selenide.HighlightOptions;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 import java.io.File;
+import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import lombok.SneakyThrows;
 import core.config.Constants;
+import core.config.selenide.BrowserDevTools;
 import core.element.PlatformApp;
+import core.element.screen.view.PlatformView;
 import core.element.widget.form.PlatformInlineFormWidget;
+import core.element.widget.list.realization.inline.gh.PlatformGHWidgetInline;
+import core.element.widget.list.realization.inline.gh.PlatformGHRowInline;
 import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
 import core.element.widget.list.realization.inline.list.PlatformListWidgetInline;
 import core.element.widget.statblock.StatsBlock;
@@ -22,11 +32,16 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.Keys;
 
 import java.time.LocalDate;
 
+import static com.codeborne.selenide.Condition.attribute;
+import static com.codeborne.selenide.Condition.exactText;
+import static com.codeborne.selenide.Condition.exactValue;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +50,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Epic("Samples")
 @Tag("Samples")
 public class BugFixTests extends BaseTestForSamples {
+	private static final String GROUPING_RECORD_ID = "data-test-widget-list-row-id";
+	private static final String GROUPING_ROW_TYPE = "data-test-widget-list-row-type";
+	private static final String GROUPING_INPUT_CELL = "[data-test-field-key='customField']";
+	private static final String INLINE_INPUT = "input:not([disabled])";
 
 	@Test
 	@DisplayName("Inline editing switches to another GroupingHierarchy widget for the same record")
@@ -62,6 +81,250 @@ public class BugFixTests extends BaseTestForSamples {
 			Selenide.screenshot("CXBOX-683-date-editor");
 		}
 		textEditor.shouldNotBe(visible);
+	}
+
+	@Test
+	@DisplayName("The same record can switch editors between Hierarchy and Table modes in both directions")
+	@Description("One GroupingHierarchy widget shows the record in a group and the other shows it in a flat table.")
+	void groupingHierarchySwitchesEditorAcrossDisplayModes() {
+		//CXBOX-683
+		var view = PlatformApp.screen("GroupingHierarchy (GH) widget basic")
+				.secondLevelView("GroupingHierarchy (GH) widget all fields");
+		var hierarchy = view.groupingHierarchyInlineByName("myexample3202ghtext").expandAll();
+		var table = view.groupingHierarchyInlineByName("myexample3202ghdatetime");
+		selectGroupingTableMode(table);
+		var hierarchyRow = hierarchy.element().$("tr[" + GROUPING_ROW_TYPE + "='GroupingRow']").shouldBe(visible);
+		var tableRow = groupingRow(table, hierarchyRow.getAttribute(GROUPING_RECORD_ID))
+				.shouldHave(attribute(GROUPING_ROW_TYPE, "Row"));
+		var textCell = hierarchyRow.$("[data-test-field-key='customFieldText']");
+		var dateCell = tableRow.$("[data-test-field-key='customFieldDateTime']");
+
+		clickGroupingCell(textCell);
+		textCell.$("textarea").shouldBe(visible);
+		clickGroupingCell(dateCell);
+		dateCell.$(INLINE_INPUT).shouldBe(visible);
+		textCell.$("textarea").shouldNotBe(visible);
+		clickGroupingCell(textCell);
+		textCell.$("textarea").shouldBe(visible);
+		dateCell.$(INLINE_INPUT).shouldNotBe(visible);
+	}
+
+	@Test
+	@DisplayName("A repeated click keeps the draft and switching widgets saves it once")
+	@Description("With the same record in two widgets, only the switch to the second widget autosaves the draft. The saved value survives reload.")
+	void groupingHierarchyAutosavesOnceWhenSwitchingWidgets() {
+		//CXBOX-683
+		var view = basicGroupingHierarchyView();
+		var first = view.groupingHierarchyInlineByName("myexample3121gh");
+		var second = view.groupingHierarchyInlineByName("myexample3121ghtwocolumn");
+		selectGroupingTableMode(first);
+		selectGroupingTableMode(second);
+		var firstRow = first.rows().row(0);
+		var recordId = firstRow.element().getAttribute(GROUPING_RECORD_ID);
+		var firstCell = groupingRow(first, recordId).$(GROUPING_INPUT_CELL);
+		var secondCell = groupingRow(second, recordId).$(GROUPING_INPUT_CELL);
+		var original = firstCell.shouldBe(visible).getText();
+		var updated = original + " - CXBOX-683";
+
+		clickGroupingCell(firstCell);
+		BrowserDevTools.clearNetworkLog();
+		try {
+			firstRow.input("customField").setValue(updated);
+			firstRow.element().click(ClickOptions.usingJavaScript());
+			firstCell.$(INLINE_INPUT).shouldBe(visible).shouldHave(exactValue(updated));
+			assertThat(groupingSaveRequests(recordId)).as("saves after clicking the active row").isZero();
+
+			clickGroupingCell(secondCell);
+			secondCell.$(INLINE_INPUT).shouldBe(visible).shouldHave(exactValue(updated));
+			firstCell.$(INLINE_INPUT).shouldNotBe(visible);
+			assertThat(groupingSaveRequests(recordId)).as("saves after switching widgets").isEqualTo(1);
+
+			Selenide.refresh();
+			selectGroupingTableMode(second);
+			secondCell.shouldHave(exactText(updated));
+		} finally {
+			if (groupingSaveRequests(recordId) > 0) {
+				restoreGroupingInput(first, recordId, original);
+			}
+		}
+	}
+
+	@Test
+	@DisplayName("A failed autosave keeps the editor in the first widget until the field is corrected")
+	@Description("Switching widgets for the same record validates a required field before transferring inline editing.")
+	void groupingHierarchyKeepsEditorAfterAutosaveValidationFailure() {
+		//CXBOX-683
+		var view = basicGroupingHierarchyView();
+		var first = view.groupingHierarchyInlineByName("myexample3121gh");
+		var second = view.groupingHierarchyInlineByName("myexample3121ghtwocolumn");
+		selectGroupingTableMode(first);
+		selectGroupingTableMode(second);
+		var firstRow = first.rows().row(0);
+		var recordId = firstRow.element().getAttribute(GROUPING_RECORD_ID);
+		var firstCell = groupingRow(first, recordId).$(GROUPING_INPUT_CELL);
+		var secondCell = groupingRow(second, recordId).$(GROUPING_INPUT_CELL);
+		var original = firstCell.shouldBe(visible).getText();
+
+		clickGroupingCell(firstCell);
+		var field = firstRow.input("customField");
+		firstCell.$(INLINE_INPUT).shouldBe(visible).sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.BACK_SPACE, Keys.TAB);
+		clickGroupingCell(secondCell);
+		field.checkRequired(message -> assertThat(message).isEqualTo(Constants.RequiredMessage));
+		firstCell.$(INLINE_INPUT).shouldBe(visible).shouldHave(exactValue(""));
+		secondCell.$(INLINE_INPUT).shouldNotBe(visible);
+
+		field.setValue(original);
+		clickGroupingCell(secondCell);
+		secondCell.$(INLINE_INPUT).shouldBe(visible).shouldHave(exactValue(original));
+		firstCell.$(INLINE_INPUT).shouldNotBe(visible);
+	}
+
+	@Test
+	@DisplayName("A different record in the same widget becomes the only editable row")
+	@Description("The same widget name does not block a selection change when the record ID is different.")
+	void groupingHierarchySwitchesEditorBetweenRecordsInOneWidget() {
+		//CXBOX-683
+		var widget = basicGroupingHierarchyView().groupingHierarchyInlineByName("myexample3121gh");
+		selectGroupingTableMode(widget);
+		var firstRow = widget.rows().row(0).element().shouldBe(visible);
+		var secondRow = widget.rows().row(1).element().shouldBe(visible);
+		assertThat(secondRow.getAttribute(GROUPING_RECORD_ID)).isNotEqualTo(firstRow.getAttribute(GROUPING_RECORD_ID));
+		var firstCell = firstRow.$(GROUPING_INPUT_CELL);
+		var secondCell = secondRow.$(GROUPING_INPUT_CELL);
+
+		clickGroupingCell(firstCell);
+		firstCell.$(INLINE_INPUT).shouldBe(visible);
+		clickGroupingCell(secondCell);
+		secondCell.$(INLINE_INPUT).shouldBe(visible);
+		firstCell.$(INLINE_INPUT).shouldNotBe(visible);
+	}
+
+	@Test
+	@DisplayName("An unchecked Checkbox group can be expanded and edited")
+	void groupingHierarchyExpandsUncheckedCheckbox() {
+		//CXBOX-683
+		checkGroupingValueCanExpand("myexample3202ghcheckbox", "customFieldCheckbox", false,
+				row -> row.checkBox("Custom Field Checkbox").getValue(),
+				(row, value) -> row.checkBox("Custom Field Checkbox").setValue(value));
+	}
+
+	@Test
+	@DisplayName("A Number group with zero can be expanded and edited")
+	void groupingHierarchyExpandsZeroNumber() {
+		//CXBOX-683
+		checkGroupingValueCanExpand("myexample3202ghnumber", "customFieldNumber", BigDecimal.ZERO,
+				row -> row.number("Custom Field Number").getValue(),
+				(row, value) -> row.number("Custom Field Number").setValue(value));
+	}
+
+	@Test
+	@DisplayName("An Input column configured for grouping stays in table mode")
+	void groupingHierarchyKeepsUnsupportedFieldsUngrouped() {
+		//CXBOX-683
+		var widget = PlatformApp.screen("GroupingHierarchy (GH) widget basic")
+				.secondLevelView("GroupingHierarchy (GH) widget all fields")
+				.groupingHierarchyInlineByName("myexample3202ghinput");
+
+		widget.element().$$("tr[" + GROUPING_ROW_TYPE + "='Row']").filterBy(visible).shouldHave(size(2));
+		widget.element().$$("tr[" + GROUPING_ROW_TYPE + "='GroupingRow']").shouldHave(size(0));
+		widget.element().$("i[aria-label='icon: setting']").shouldNotBe(visible);
+	}
+
+	private static <V> void checkGroupingValueCanExpand(String widgetName, String fieldKey, V value,
+			Function<PlatformGHRowInline, V> readValue, BiConsumer<PlatformGHRowInline, V> editValue) {
+		var view = PlatformApp.screen("GroupingHierarchy (GH) widget basic")
+				.secondLevelView("GroupingHierarchy (GH) widget all fields");
+		var widget = view.groupingHierarchyInlineByName(widgetName);
+		selectGroupingTableMode(widget);
+		var first = widget.rows().row(0);
+		var second = widget.rows().row(1);
+		var restoreFirst = readValue.apply(first);
+		var restoreSecond = readValue.apply(second);
+		var records = widget.element().$$("tr[" + GROUPING_ROW_TYPE + "='Row']").filterBy(visible);
+
+		try {
+			saveGroupingValue(first, value, readValue, editValue);
+			saveGroupingValue(second, value, readValue, editValue);
+			widget.element().$("i[aria-label='icon: setting']").scrollIntoView("{block: 'center', inline: 'nearest'}")
+					.click(ClickOptions.usingJavaScript());
+			$$("[data-test-grouping-mode='hierarchy']").findBy(visible).click(ClickOptions.usingJavaScript());
+
+			var group = widget.element().$$("tr[" + GROUPING_ROW_TYPE + "='GroupingRow']").filterBy(visible)
+					.shouldHave(size(1)).first();
+			var groupCell = group.$("[data-test-field-key='" + fieldKey + "']");
+			groupCell.scrollIntoView("{block: 'center', inline: 'nearest'}");
+			try {
+				var toggle = groupCell.$("[class*='parentExpandIcon']").shouldBe(visible);
+				if (toggle.$("i[aria-label='icon: down']").isDisplayed()) {
+					toggle.click(ClickOptions.usingJavaScript());
+				}
+				records.shouldHave(size(0));
+				toggle.click(ClickOptions.usingJavaScript());
+				records.shouldHave(size(1));
+				Selenide.screenshot("CXBOX-683-expanded-" + fieldKey);
+				clickGroupingCell(records.first().$(GROUPING_INPUT_CELL));
+				records.first().$(GROUPING_INPUT_CELL).$(INLINE_INPUT).shouldBe(visible);
+			} finally {
+				Selenide.screenshot("CXBOX-683-expand-" + fieldKey);
+			}
+		} finally {
+			if (!Objects.equals(restoreFirst, value) || !Objects.equals(restoreSecond, value)) {
+				Selenide.refresh();
+				selectGroupingTableMode(widget);
+				saveGroupingValue(first, restoreFirst, readValue, editValue);
+				saveGroupingValue(second, restoreSecond, readValue, editValue);
+			}
+		}
+	}
+
+	private static <V> void saveGroupingValue(PlatformGHRowInline row, V value,
+			Function<PlatformGHRowInline, V> readValue, BiConsumer<PlatformGHRowInline, V> editValue) {
+		if (Objects.equals(readValue.apply(row), value)) {
+			return;
+		}
+		row.element().scrollIntoView("{block: 'center', inline: 'nearest'}");
+		var edited = row.editRow();
+		editValue.accept(edited, value);
+		edited.burgerAction("Save").click();
+		row.element().$(GROUPING_INPUT_CELL).$(INLINE_INPUT).shouldNotBe(visible);
+	}
+
+	private static PlatformView basicGroupingHierarchyView() {
+		return PlatformApp.screen("GroupingHierarchy (GH) widget basic")
+				.secondLevelView("GroupingHierarchy (GH) widget basic");
+	}
+
+	private static SelenideElement groupingRow(PlatformGHWidgetInline widget, String recordId) {
+		return widget.element().$("tr[" + GROUPING_RECORD_ID + "='" + recordId + "']").shouldBe(visible);
+	}
+
+	private static void selectGroupingTableMode(PlatformGHWidgetInline widget) {
+		widget.element().$("i[aria-label='icon: setting']").scrollIntoView("{block: 'center', inline: 'nearest'}");
+		widget.settings().select("Table");
+	}
+
+	private static void clickGroupingCell(SelenideElement cell) {
+		cell.scrollIntoView("{block: 'center', inline: 'nearest'}").click();
+	}
+
+	private static long groupingSaveRequests(String recordId) {
+		return BrowserDevTools.networkRequests().stream()
+				.filter(request -> request.method().equals("PUT"))
+				.filter(request -> URI.create(request.url()).getPath().endsWith("/data/myexample3121/myexample3121/" + recordId))
+				.count();
+	}
+
+	private static void restoreGroupingInput(PlatformGHWidgetInline widget, String recordId, String original) {
+		Selenide.refresh();
+		selectGroupingTableMode(widget);
+		var cell = groupingRow(widget, recordId).$(GROUPING_INPUT_CELL);
+		if (!cell.getText().equals(original)) {
+			clickGroupingCell(cell);
+			cell.$(INLINE_INPUT).shouldBe(visible).sendKeys(Keys.chord(Keys.CONTROL, "a"), original, Keys.TAB);
+			var otherRow = widget.element().$("tr[" + GROUPING_RECORD_ID + "]:not([" + GROUPING_RECORD_ID + "='" + recordId + "'])");
+			clickGroupingCell(otherRow.$(GROUPING_INPUT_CELL));
+			cell.shouldHave(exactText(original));
+		}
 	}
 
 	@Test
