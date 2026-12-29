@@ -37,6 +37,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class BugFixTests extends BaseTestForSamples {
 
 	@Test
+	@DisplayName("Inline editing switches to another GroupingHierarchy widget for the same record")
+	@Description("Editing a record in the Text widget does not block editing that record in the DateTime widget on the same view.")
+	void groupingHierarchySwitchesEditorForSameRecord() {
+		//CXBOX-683
+		var view = PlatformApp.screen("GroupingHierarchy (GH) widget basic")
+				.secondLevelView("GroupingHierarchy (GH) widget all fields");
+		var textWidget = view.groupingHierarchyInlineByName("myexample3202ghtext").expandAll();
+		var dateWidget = view.groupingHierarchyInlineByName("myexample3202ghdatetime").expandAll();
+		var textRow = textWidget.element().$("tr[data-test-widget-list-row-type='GroupingRow']").shouldBe(visible);
+		var recordId = textRow.getAttribute("data-test-widget-list-row-id");
+		var textCell = textRow.$("[data-test-field-key='customFieldText']");
+		var textEditor = textCell.$("textarea:not([disabled])");
+		textCell.scrollIntoView("{block: 'center'}").click();
+		textEditor.shouldBe(visible);
+
+		var dateRow = dateWidget.element().$("tr[data-test-widget-list-row-id='" + recordId + "']");
+		var dateCell = dateRow.$("[data-test-field-key='customFieldDateTime']");
+		dateCell.scrollIntoView("{block: 'center'}").click();
+		try {
+			dateCell.$("input:not([disabled])").shouldBe(visible);
+		} finally {
+			dateCell.scrollIntoView("{block: 'center', inline: 'nearest'}");
+			Selenide.screenshot("CXBOX-683-date-editor");
+		}
+		textEditor.shouldNotBe(visible);
+	}
+
+	@Test
 	@DisplayName("Include Id when No Fields In Widgets On Bc ")
 	@Description("Id field should be automatically added to the API response when no fields of the Business Component (BC) are added to widgets on the screen during the initial load. Check when the BC has no visible fields but acts as a parent BC, child bc data should load")
 	public void testIncludeIdWhenNoFieldsInWidgetsOnBc () {
