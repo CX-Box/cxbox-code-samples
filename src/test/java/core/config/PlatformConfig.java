@@ -130,6 +130,15 @@ public class PlatformConfig {
 		/** The drilldown link inside the value of an input field (read-only on a form, in a row) */
 		public String link = "span:has(a)";
 
+		/** The tooltip of a drilldown link ("drillDownTooltip": newAndCopy), its buttons "Open link in new tab" and "Copy link address" */
+		public String drilldownTooltip = "div.ant-popover:not(.ant-popover-hidden)";
+		public String drilldownInNewTab = "i.anticon-export";
+		public String drilldownCopyLink = "i.anticon-copy";
+
+		/** Only a successful notification can confirm a clipboard write. */
+		public String successNotification = "div.ant-notification-notice:has(.ant-notification-notice-icon-success)";
+		public String notificationMessage = ".ant-notification-notice-message";
+
 		/** The value of a dictionary field: on a form, on an info widget, in a row, in a row in edit */
 		public String dictionaryValue = "[data-test-field-dictionary-item=\"true\"]";
 		public String infoDictionaryValue = "div[data-test-field-value=\"true\"]";

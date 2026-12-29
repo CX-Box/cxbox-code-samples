@@ -1,6 +1,11 @@
 package application.Samples;
 
 import application.config.BaseTestForSamples;
+import application.config.props.Env;
+import core.config.selenide.BrowserDevTools;
+import core.element.widget.list.realization.inline.list.PlatformListRowInline;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
 import com.codeborne.selenide.HighlightOptions;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
@@ -10,6 +15,7 @@ import java.util.List;
 import lombok.SneakyThrows;
 import core.config.Constants;
 import core.element.PlatformApp;
+import core.util.DocShots;
 import core.element.widget.form.PlatformInlineFormWidget;
 import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
 import core.element.widget.list.realization.inline.list.PlatformListWidgetInline;
@@ -25,16 +31,126 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
+import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static io.qameta.allure.SeverityLevel.CRITICAL;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("Checking the functions for bug fix")
 @Epic("Samples")
 @Tag("Samples")
 public class BugFixTests extends BaseTestForSamples {
+
+	private static final String DRILLDOWN_SCREEN = "Feature Drilldown drillDownKey";
+	private static final String DRILLDOWN_ARTICLE = "features/element/drilldown";
+	private static final String KEY_TARGET = "#/screen/myexample3627/view/myexample3627key/myexample3627/";
+
+	private static PlatformListRowInline keyOnlyRow() {
+		return PlatformApp.screen(DRILLDOWN_SCREEN)
+				.secondLevelView("drillDownKey without drillDown in rowMeta")
+				.listInline("List: drillDownKey without drillDown in rowMeta")
+				.rows().row(0);
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("Without drillDown in rowMeta the click opens the selected record")
+	@Description("Neither the record nor rowMeta specifies a link type. Clicking the field opens the selected record in the current tab.")
+	public void keyWithoutSetDrilldownClick() {
+		var row = keyOnlyRow();
+		row.input("Custom Field")
+				.drilldown(url -> assertThat(url).isEqualTo(Env.uri().resolve(KEY_TARGET + row.recordId()).toString()));
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("Without drillDown in rowMeta the tooltip opens the selected record in a new tab")
+	@Description("When no link type is specified, \"Open link in new tab\" treats the URL from drillDownKey as an internal route and opens the selected record in a new tab.")
+	public void keyWithoutSetDrilldownInNewTab() {
+		var row = keyOnlyRow();
+		row.input("Custom Field").drilldownInNewTab(url -> assertThat(url).contains(KEY_TARGET + row.recordId()));
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("Without drillDown in rowMeta the tooltip copies the selected record link")
+	@Description("When no link type is specified, \"Copy link address\" copies the full internal URL, including the selected record ID.")
+	public void keyWithoutSetDrilldownCopy() {
+		BrowserDevTools.grantClipboardPermission(Env.uri());
+		var row = keyOnlyRow();
+		String expected = Env.uri().resolve("/" + KEY_TARGET + row.recordId()).toString();
+		row.input("Custom Field").copyDrilldownLink(url -> assertThat(url).isEqualTo(expected));
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("A field in a Form block opens the same record by drillDownKey")
+	@Description("The record link and the rowMeta link lead to different views. The target shows the original field value.")
+	public void formBlockByDrillDownKey() {
+		var field = PlatformApp.screen(DRILLDOWN_SCREEN)
+				.secondLevelView("Form with a block")
+				.form("Form: drillDownKey in a block")
+				.input("Link from drillDownKey, not from rowMeta");
+		String original = field.getValue();
+		assertThat(original).isNotBlank();
+		field.drilldown(url -> assertThat(url).contains(KEY_TARGET));
+		PlatformApp.currentScreen().view().info("Opened by drillDownKey")
+				.input("Custom Field").checkValue(value -> assertThat(value).isEqualTo(original));
+	}
+
+	//CXBOX-297
+	@Test
+	@Feature(DRILLDOWN_ARTICLE)
+	@Severity(CRITICAL)
+	@Tag("Feature")
+	@Tag("Positive")
+	@DisplayName("Radio filters by its value and Money sets a lower bound in the same multifield")
+	@Description("Click ThreeRE and then 300 in Field_3. Radio keeps only Field_3, Money also includes Field_4 and Field_5.")
+	public void multifieldByDrillDownKey() {
+		var list = PlatformApp.screen("Drilldown filters")
+				.secondLevelView("DrillDown with DrillDownKey")
+				.listInline("List (with drilldown filter to self)");
+
+		var group = multifieldOfThirdRecord(list);
+		DocShots.png(list.element(), DRILLDOWN_ARTICLE, "multifield4300.png", 1360, 1000);
+		group.$$("a").shouldHave(size(2));
+		group.$("[data-test-field-type='radio'] a").shouldBe(visible).click();
+		list.rows().element().shouldHave(size(1));
+		list.rows().row(0).input("Custom Field Input").checkValue(value -> assertThat(value).isEqualTo("Field_3"));
+
+		list.headers().clearFilters();
+		multifieldOfThirdRecord(list).$("[data-test-field-type='money'] a").shouldBe(visible).click();
+		list.rows().element().shouldHave(size(3));
+		assertThat(list.rows().streamCurrentPage().map(row -> row.input("Custom Field Input").getValue()))
+				.containsExactlyInAnyOrder("Field_3", "Field_4", "Field_5");
+	}
+
+	private static SelenideElement multifieldOfThirdRecord(PlatformListWidgetInline list) {
+		list.rows().element().shouldHave(size(5));
+		var row = list.rows().streamCurrentPage()
+				.filter(r -> "Field_3".equals(r.input("Custom Field Input").getValue()))
+				.findFirst().orElseThrow();
+		return row.multivalueField("Custom Field Multifield").element().shouldBe(visible);
+	}
 
 	@Test
 	@DisplayName("Include Id when No Fields In Widgets On Bc ")

@@ -92,6 +92,10 @@ public class MyExample4300WithDrilldownKeyDTO extends DataResponseDTO {
 
 	private String customFieldMoneyDrilldownKey;
 
+	private Double customFieldMoneyMultiField;
+
+	private String customFieldMoneyMultiFieldDrilldownKey;
+
 	@SearchParameter(name = "firstEntity.secondEntity.customFieldPercent", provider = BigDecimalValueProvider.class)
 	private Long customFieldPercent;
 
@@ -194,6 +198,7 @@ public class MyExample4300WithDrilldownKeyDTO extends DataResponseDTO {
 		this.customFieldRadio = entity.getFirstEntity().getSecondEntity().getCustomFieldRadio();
 		this.customFieldRadioMultiField = entity.getFirstEntity().getSecondEntity().getCustomFieldRadio();
 		this.customFieldMoney = entity.getFirstEntity().getSecondEntity().getCustomFieldMoney();
+		this.customFieldMoneyMultiField = this.customFieldMoney;
 		this.customFieldPercent = entity.getFirstEntity().getSecondEntity().getCustomFieldPercent();
 		this.customFieldNumber = entity.getFirstEntity().getSecondEntity().getCustomFieldNumber();
 		this.customFieldFileUpload = entity.getFirstEntity().getSecondEntity().getCustomFieldFileUpload();

@@ -54,19 +54,21 @@
       "key": "customFieldRadioMultiField",
       "type": "multifield",
       "style": "list",
-      "drilldown": true,
-      "drillDownKey": "customFieldRadioMultiFieldDrilldownKey",
       "fields": [
         {
           "title": "Custom Field Radio",
           "key": "customFieldRadioMultiField",
-          "type": "radio"
+          "type": "radio",
+          "drillDown": true,
+          "drillDownKey": "customFieldRadioMultiFieldDrilldownKey"
         },
         {
           "title": "Custom Field Money",
-          "key": "customFieldMoney",
+          "key": "customFieldMoneyMultiField",
           "digits": 2,
-          "type": "money"
+          "type": "money",
+          "drillDown": true,
+          "drillDownKey": "customFieldMoneyMultiFieldDrilldownKey"
         }
       ]
     },

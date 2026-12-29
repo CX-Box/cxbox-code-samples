@@ -18,6 +18,11 @@ public class PlatformListRowInline extends
 		super(parent, pageIndex, rowKey);
 	}
 
+	/** The record id captured when the list row was selected. */
+	public String recordId() {
+		return getRowKey();
+	}
+
 	@Override
 	public PlatformListRowInline editRow() {
 		return Allure.step(message("row.edit"), () -> {

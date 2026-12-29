@@ -20,6 +20,10 @@ public class MyExample3627DTO extends DataResponseDTO {
 	private String customFieldDrillDownKey;
 	// --8<-- [end:drillDownKey]
 
+	// the tab "drillDownKey without drillDown in rowMeta": the widget field has "drillDownKey", the meta gives this field no drilldown;
+	// the text tells why the field is a link
+	private String customFieldKeyOnly;
+
 	public MyExample3627DTO(MyEntity3627 entity) {
 		this.id = entity.getId().toString();
 		this.customField = entity.getCustomField();
@@ -27,6 +31,7 @@ public class MyExample3627DTO extends DataResponseDTO {
 		this.customFieldDrillDownKey = "/screen/myexample3627/view/myexample3627key/"
 				+ CxboxMyExample3627Controller.myexample3627 + "/" + this.id;
 		// --8<-- [end:drillDownKeyValue]
+		this.customFieldKeyOnly = "Link from drillDownKey: rowMeta has no drillDown";
 	}
 
 }
