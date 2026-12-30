@@ -78,7 +78,8 @@ public class ListHeaders<W extends ListWidget<W, ROWS, ROW>, ROWS extends Platfo
 			for (int i = 0; i < steps; i++) {
 				actions.moveByOffset(shift, 0).pause(Duration.ofMillis(30));
 			}
-			actions.release().perform();
+			// The steps use left edges, so finish at the target center even when the column widths differ.
+			actions.moveToElement(to).release().perform();
 			// the table is drawn again with the new order
 			widget().element();
 			return this;

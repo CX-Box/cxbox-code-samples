@@ -1,15 +1,24 @@
 package application.Samples;
 
 import application.config.BaseTestForSamples;
+import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.HighlightOptions;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.File;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import lombok.SneakyThrows;
 import core.config.Constants;
+import core.config.selenide.BrowserDevTools;
 import core.element.PlatformApp;
+import core.element.widget.action.PageRequests;
+import core.element.widget.list.WidgetSettings;
+import core.util.DocShots;
+import core.util.Excel;
 import core.element.widget.form.PlatformInlineFormWidget;
 import core.element.widget.list.realization.inline.list.PlatformListRowsInline;
 import core.element.widget.statblock.StatsBlock;
@@ -24,6 +33,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
+import static com.codeborne.selenide.Condition.disappear;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
@@ -35,59 +45,163 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("Samples")
 public class BugFixTests extends BaseTestForSamples {
 
-	/**
-	 * The order of the columns that a user saved before a field was added to the widget: the request that saves the columns
-	 * of the user loses the field. The user opens the application with such a saved order after the field is added.
-	 */
-	private static final String SAVED_ORDER_WITHOUT_TEXT = """
-			window.__cxbox665Saved = 0;
-			const open = XMLHttpRequest.prototype.open;
-			const send = XMLHttpRequest.prototype.send;
-			XMLHttpRequest.prototype.open = function (method, url) {
-				this.__cxbox665Url = String(url);
-				return open.apply(this, arguments);
-			};
-			XMLHttpRequest.prototype.send = function (body) {
-				if (this.__cxbox665Url && this.__cxbox665Url.includes('personalAdditionalFields') && typeof body === 'string') {
-					const json = JSON.parse(body);
-					json.data.forEach(item => item.orderFields = item.orderFields.filter(key => key !== 'customFieldText'));
-					window.__cxbox665Saved++;
-					body = JSON.stringify(json);
-				}
-				return send.call(this, body);
-			};
-			""";
+	private static void resetColumns(WidgetSettings<?> settings) {
+		var menu = settings.open();
+		PageRequests.track();
+		settings.select("Reset");
+		menu.should(disappear);
+		PageRequests.waitDone(Duration.ofMillis(Configuration.timeout));
+	}
+
+	/** Only the first save simulates an older version of the widget. Reload the persisted settings before the test. */
+	private static void preparePreviousColumnOrder(String widgetName, Runnable firstSave, String... previousOrder) {
+		Selenide.executeJavaScript("""
+				const [widgetName, previousOrder] = arguments;
+				const open = XMLHttpRequest.prototype.open;
+				XMLHttpRequest.prototype.open = function (method, url) {
+					const result = open.apply(this, arguments);
+					if (method.toUpperCase() === 'POST' && String(url).includes('/personalAdditionalFields')) {
+						const send = this.send;
+						this.send = function (body) {
+							const json = JSON.parse(body);
+							const setting = json.data.find(item => item.widget === widgetName);
+							if (setting) {
+								XMLHttpRequest.prototype.open = open;
+								setting.orderFields = previousOrder;
+								body = JSON.stringify(json);
+							}
+							return send.call(this, body);
+						};
+					}
+					return result;
+				};
+				""", widgetName, List.of(previousOrder));
+		assertThat(awaitSavedColumnOrder(widgetName, firstSave)).containsExactly(previousOrder);
+		Selenide.refresh();
+	}
+
+	/** Read the order actually sent by the browser and wait for the corresponding save to succeed. */
+	@SneakyThrows
+	private static List<String> awaitSavedColumnOrder(String widgetName, Runnable save) {
+		BrowserDevTools.clearNetworkLog();
+		Selenide.executeJavaScript("performance.clearResourceTimings()");
+		save.run();
+		Number status = Selenide.Wait().withMessage("Waiting for column settings to be saved for " + widgetName)
+				.until(driver -> Selenide.<Number>executeJavaScript("""
+						return performance.getEntriesByType('resource')
+							.find(entry => entry.name.includes('/personalAdditionalFields'))?.responseStatus ?? null;
+						"""));
+		assertThat(status.intValue()).as("Save column settings for %s", widgetName).isBetween(200, 299);
+
+		var requests = BrowserDevTools.networkRequests().stream()
+				.filter(request -> request.url().contains("/personalAdditionalFields"))
+				.filter(request -> request.method().equals("POST") || request.method().equals("PUT"))
+				.toList();
+		assertThat(requests).hasSize(1);
+		var mapper = new ObjectMapper();
+		var setting = mapper.readTree(requests.get(0).body()).path("data").path(0);
+		assertThat(setting.path("widget").asText()).isEqualTo(widgetName);
+		return mapper.readerForListOf(String.class).readValue(setting.path("orderFields"));
+	}
 
 	@Test
-	@DisplayName("A column that is not in the saved order of the columns appears in the table")
-	@Description("The saved order of the columns of the user has no field that was added to the widget after the order was saved: "
-			+ "the field has to appear in the table after the columns of the saved order")
+	@DisplayName("List appends a new column and remembers its position after a drag")
+	@Description("Changing visibility drops deleted keys. Moving the new column keeps columns in Additional hidden after reload.")
 	public void columnMissingInSavedOrderAppears() {
 		//CXBOX-665
+		var widgetName = "myexample3135listaddedfields";
 		var list = PlatformApp.screen("List widget customization columns")
 				.secondLevelView("List widget added fields")
-				.listInlineByName("myexample3135listaddedfields");
-		// the user has no own settings of the columns: the columns of the widget
-		list.settings().select("Reset");
-		assertThat(list.headers().names()).containsExactly("Custom Field Input", "Custom Field Text", "Custom Field Percent", "Custom Field Radio");
+				.listInlineByName(widgetName);
+		resetColumns(list.settings());
+		try {
+			assertThat(list.headers().names()).containsExactly("Custom Field Input", "Custom Field Text", "Custom Field Percent", "Custom Field Radio");
 
-		// the user drags a column; the saved order does not have "Custom Field Text"
-		Selenide.executeJavaScript(SAVED_ORDER_WITHOUT_TEXT);
-		list.headers().dragColumn("Custom Field Radio", "Custom Field Input");
-		assertThat(list.headers().names()).containsExactly("Custom Field Radio", "Custom Field Input", "Custom Field Text", "Custom Field Percent");
-		Number saved = Selenide.executeJavaScript("return window.__cxbox665Saved");
-		assertThat(saved.intValue()).as("the order of the columns is saved").isPositive();
+			// The saved order predates Text and still contains a field that has since been deleted.
+			preparePreviousColumnOrder(widgetName, () -> {
+				list.headers().dragColumn("Custom Field Radio", "Custom Field Input");
+				assertThat(list.headers().names()).containsExactly("Custom Field Radio", "Custom Field Input", "Custom Field Text", "Custom Field Percent");
+			}, "customFieldRadio", "customField", "customFieldPercent", "removedField");
 
-		// the application is opened with that saved order: "Custom Field Text" is shown after the columns of the order
-		Selenide.refresh();
-		var names = list.headers().names();
-		// the picture of the step for the documentation, taken before the assert: it is taken when the assert fails too
-		var shot = System.getProperty("cxbox665Shot");
-		if (shot != null) {
-			Selenide.screenshot(shot);
+			var names = list.headers().names();
+			// Take the same picture on the baseline before its assertion fails.
+			var shot = System.getProperty("cxbox665Shot", "CXBOX-665-after");
+			DocShots.png(list.element(), "new/v3.0.3", shot + ".png", 1600, 1000);
+			assertThat(names).containsExactly("Custom Field Radio", "Custom Field Input", "Custom Field Percent", "Custom Field Text");
+
+			var columns = list.settings().changeColumns();
+			assertThat(columns.getValue()).containsExactlyInAnyOrderElementsOf(names);
+			var hiddenOrder = awaitSavedColumnOrder(widgetName, () ->
+					columns.setValue(Set.of("Custom Field Radio", "Custom Field Input", "Custom Field Text")).close());
+			assertThat(hiddenOrder).containsExactly("customFieldRadio", "customField", "customFieldPercent");
+
+			// Moving the new column must not bring the column in Additional back into the table.
+			var movedOrder = awaitSavedColumnOrder(widgetName, () -> list.headers().dragColumn("Custom Field Text", "Custom Field Radio"));
+			assertThat(movedOrder).containsExactly("customFieldText", "customFieldRadio", "customField", "customFieldPercent");
+			Selenide.refresh();
+			assertThat(list.headers().names()).containsExactly("Custom Field Text", "Custom Field Radio", "Custom Field Input");
+
+			var restoredOrder = awaitSavedColumnOrder(widgetName, () ->
+					list.settings().changeColumns().addValue(Set.of("Custom Field Percent")).close());
+			assertThat(restoredOrder).isEqualTo(movedOrder);
+			assertThat(list.headers().names()).containsExactly("Custom Field Text", "Custom Field Radio", "Custom Field Input", "Custom Field Percent");
+		} finally {
+			resetColumns(list.settings());
 		}
-		assertThat(names).containsExactly("Custom Field Radio", "Custom Field Input", "Custom Field Percent", "Custom Field Text");
-		list.settings().select("Reset");
+	}
+
+	@Test
+	@DisplayName("Tree keeps hidden metadata keys when saving column visibility")
+	@Description("Tree appends a new field after the saved columns. Change keeps a hidden key and removes a deleted one.")
+	public void treeColumnMissingInSavedOrderAppears() {
+		//CXBOX-665
+		var widgetName = "myexample3268treeaddedfields";
+		var tree = PlatformApp.screen("Tree widget customization columns")
+				.secondLevelView("Tree widget added fields")
+				.treeByName(widgetName);
+		resetColumns(tree.settings());
+		try {
+			preparePreviousColumnOrder(widgetName, () ->
+					tree.settings().changeColumns().setValue(Set.of("Custom Field Input", "Custom Field Text", "Custom Field Radio")).close(),
+					"customFieldRadio", "parentId", "customField", "customFieldPercent", "removedField");
+
+			assertThat(tree.headers().names()).containsExactly("Custom Field Radio", "Custom Field Input", "Custom Field Text");
+			var restoredOrder = awaitSavedColumnOrder(widgetName, () ->
+					tree.settings().changeColumns().addValue(Set.of("Custom Field Percent")).close());
+			assertThat(restoredOrder).containsExactly("customFieldRadio", "parentId", "customField", "customFieldPercent");
+			assertThat(tree.headers().names()).containsExactly("Custom Field Radio", "Custom Field Input", "Custom Field Percent", "Custom Field Text");
+		} finally {
+			resetColumns(tree.settings());
+		}
+	}
+
+	@Test
+	@DisplayName("List exports new columns after the saved columns")
+	@Description("The downloaded spreadsheet includes the new field and omits the deleted field and columns in Additional.")
+	public void excelColumnMissingInSavedOrderAppears() {
+		//CXBOX-665
+		var widgetName = "myexample3134alllist";
+		var list = PlatformApp.screen("Widget property export Excel inner source")
+				.secondLevelView("List")
+				.listInlineByName(widgetName);
+		resetColumns(list.settings());
+		try {
+			preparePreviousColumnOrder(widgetName, () -> {
+				var columns = list.settings().changeColumns();
+				var visible = columns.getValue();
+				assertThat(visible.remove("Custom Field Hint")).isTrue();
+				columns.setValue(visible).close();
+			}, "customFieldRadio", "customFieldPercent", "removedField");
+
+			var file = list.settings().download("Excel");
+			var headers = Excel.headers(file);
+			assertThat(headers).startsWith("Custom Field Radio", "Custom Field Percent")
+					.containsSubsequence("Custom Field Multivalue Hover", "Custom Field Text", "id")
+					.doesNotContain("Custom Field Hint", "Custom Field Hidden");
+			assertThat(headers).containsExactlyElementsOf(Stream.concat(list.headers().names().stream(), Stream.of("id")).toList());
+		} finally {
+			resetColumns(list.settings());
+		}
 	}
 
 	@Test
